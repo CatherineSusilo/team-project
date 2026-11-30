@@ -902,5 +902,63 @@ class Lab3DefinitionTest {
     ((VacuumTap) lab.getBench().getItem("vacuum_tap-1")).setOn(true);
     assertEquals(10, lab.currentStep().waitMinutes(lab));
   }
+
+  // ----- B6: the solid onto the watch glass, then weighed -----
+
+  private static final int B6 = 14;
+
+  /** B5's bench with B5 done: the solid dried on the funnel and the empty glass weighed. */
+  private static Lab atB6() {
+    Lab lab = atB5();
+    Lab b6 = new Lab(List.of(Lab3Definition.steps().get(B6)), lab.getBench(), lab.getUnknown());
+    b6.getRecord().setWatchGlassMassG(20.0);
+    return b6;
+  }
+
+  /** The spatula: all the solid off the funnel onto the glass (what TransferContents does). */
+  private static void scrape(Lab lab) {
+    Vessel glass = (Vessel) lab.getBench().getItem("watch_glass-1");
+    glass.getMixture().pour(((Vessel) lab.getBench().getItem("funnel-1")).getMixture());
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1", 0.150, null, ""));
+  }
+
+  @Test
+  void b6IsNotDoneWhenOnlyTheEmptyGlassIsWeighedAgain() {
+    Lab lab = atB6();
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b6IsNotDoneBeforeTheGlassIsWeighed() {
+    Lab lab = atB6();
+    scrape(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b6IsDoneOnceTheSolidIsOnTheGlassAndWeighed() {
+    Lab lab = atB6();
+    scrape(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
+  void b6ScrapingOntoTheGlassOnTheScaleCounts() {
+    Lab lab = atB6();
+    weighTheWatchGlass(lab);                                     // the glass is already on it
+    scrape(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
+  void scrapingTheSolidBelongsToB6() {
+    LabStep b6 = Lab3Definition.steps().get(B6);
+    assertTrue(b6.expects(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1",
+        0.150, null, "")));
+  }
 }
 
