@@ -73,7 +73,10 @@ public class LabView extends JPanel implements PropertyChangeListener {
     this.nav = new NavBar(() -> {
       leaveCheckpoint();
       navigateStep.execute(false);
-    }, () -> next(navigateStep), () -> onExit.run());
+    }, () -> next(navigateStep), () -> {
+      leaveCheckpoint();
+      onExit.run();
+    });
     nav.getUndoButton().addActionListener(event -> {
       leaveCheckpoint();
       onUndo.run();
