@@ -262,6 +262,11 @@ class DragDropManager {
         return;
       }
       int goal = TransferRouter.dropGoal(instruction.get());
+      if (goal == 0) {
+        prompts.notice("To rinse, put the water in the test tube first (pipette onto the test "
+            + "tube, Dispense), then drag the test tube onto the funnel.");
+        return;
+      }
       prompts.drops(title.get(), "liquid", goal,
           () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
       return;
