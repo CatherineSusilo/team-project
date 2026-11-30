@@ -72,6 +72,44 @@ final class SpriteCatalog {
     return IMAGES.computeIfAbsent(entry[1], SpriteCatalog::load);
   }
 
+  /**
+   * The picture for an item as it is now: the tube with solid in it, with two layers, with a
+   * label on it. Items with no special picture get their usual one.
+   *
+   * @param item the item as the screen has it
+   * @return the picture, or null if the item has none
+   */
+  static Image spriteFor(adapter.viewmodel.ItemState item) {
+    String id = item.getId();
+    int dash = id.lastIndexOf('-');
+    String template = dash < 0 ? id : id.substring(0, dash);
+    if ("conical_tube".equals(template)) {
+      String variant = conicalVariant(item);
+      if (variant != null) {
+        Image image = IMAGES.computeIfAbsent(variant, SpriteCatalog::load);
+        if (image != null) {
+          return image;
+        }
+      }
+    }
+    return spriteOf(template);
+  }
+
+  private static String conicalVariant(adapter.viewmodel.ItemState item) {
+    boolean ether = item.getLayerPhases().contains("ORGANIC");
+    boolean water = item.getLayerPhases().contains("AQUEOUS");
+    if (ether && water) {
+      return "conical-tube--ether-water";
+    }
+    if (item.hasSolid() && !ether && !water) {
+      return "conical-tube--solid-sample";
+    }
+    if (!item.getLabel().isEmpty() && item.getLayerPhases().isEmpty()) {
+      return "conical-tube--labeled";
+    }
+    return null;
+  }
+
   private static Image load(String sprite) {
     try (InputStream in = SpriteCatalog.class.getResourceAsStream(
         "/sprites/" + sprite + ".png")) {

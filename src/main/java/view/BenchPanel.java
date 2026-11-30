@@ -235,12 +235,13 @@ class BenchPanel extends JPanel {
       boolean moving = item.getId().equals(draggedId) && dragCentre != null;
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
-      drawThing(g, templateOf(item), item.getLabel(), x, y, 1f);
+      drawThing(g, templateOf(item), item.getLabel(), x, y, 1f,
+          SpriteCatalog.spriteFor(item));
       drawLayers(g, item, x, y);
       drawContents(g, item, x, y);
     }
     if (ghostTemplate != null && ghostCentre != null) {
-      drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f);
+      drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f, null);
     }
     g.dispose();
   }
@@ -323,13 +324,13 @@ class BenchPanel extends JPanel {
   }
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
-      float alpha) {
+      float alpha, Image current) {
     g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
         alpha));
     Dimension size = sizeOf(templateId);
     int left = cx - size.width / 2;
     int top = cy - size.height / 2;
-    Image sprite = SpriteCatalog.spriteOf(templateId);
+    Image sprite = current != null ? current : SpriteCatalog.spriteOf(templateId);
     if (sprite != null) {
       g.drawImage(sprite, left, top, size.width, size.height, null);
     } else {
