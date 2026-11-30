@@ -1,0 +1,121 @@
+package view;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import adapter.controller.MoveItemController;
+import adapter.controller.SpawnItemController;
+import adapter.controller.TransferContentsController;
+import adapter.presenter.TransferContentsPresenter;
+import adapter.viewmodel.LabViewModel;
+import data.Lab3Definition;
+import entity.AcidBaseRule;
+import entity.ApiType;
+import entity.Bench;
+import entity.ChemistryEngine;
+import entity.ItemType;
+import entity.Lab;
+import entity.StockBottle;
+import entity.Substances;
+import entity.UnknownSample;
+import entity.Vec2;
+import entity.Vessel;
+import java.awt.Point;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Test;
+import usecase.LabDataAccessInterface;
+import usecase.transfercontents.TransferContentsInteractor;
+
+/** Dropping a bottle on a tube asks the student how much and pours it, with no real dialogs. */
+class DragDropTransferTest {
+
+  private final Lab lab = new Lab(Lab3Definition.steps(), new Bench(),
+      new UnknownSample('A', ApiType.ASPIRIN));
+  private final LabViewModel viewModel = new LabViewModel();
+  private final DragDropManager manager = new DragDropManager(
+      new SpawnItemController(null), new MoveItemController(null));
+  private final BenchPanel bench = new BenchPanel(manager);
+  private int dropsAsked;
+  private int dropClicks;
+
+  private final TransferPrompts prompts = new TransferPrompts() {
+    @Override
+    public OptionalDouble amount(String title, String unit, double initial, double max) {
+      return OptionalDouble.of(initial);
+    }
+
+    @Override
+    public PipetteChoice pipette(String title, boolean canDispense, boolean canDraw,
+        boolean canPump, double holds, double available, int pumps) {
+      return null;
+    }
+
+    @Override
+    public void drops(String title, String what, int goal, BooleanSupplier addDrop) {
+      dropsAsked++;
+      for (int i = 0; i < 3; i++) {
+        if (addDrop.getAsBoolean()) {
+          dropClicks++;
+        }
+      }
+    }
+
+    @Override
+    public void notice(String message) {
+    }
+  };
+
+  DragDropTransferTest() {
+    lab.getBench().addItem(new Vessel("conical-1", ItemType.CONICAL_TUBE, new Vec2(200, 200),
+        15, 0), new Vec2(200, 200));
+    lab.getBench().addItem(new StockBottle("naoh-1", ItemType.DROPPER, new Vec2(50, 50),
+        Substances.NAOH), new Vec2(50, 50));
+    LabDataAccessInterface access = new LabDataAccessInterface() {
+      @Override
+      public Lab getLab() {
+        return lab;
+      }
+
+      @Override
+      public void saveLab(Lab saved) {
+      }
+
+      @Override
+      public void pushSnapshot() {
+      }
+
+      @Override
+      public boolean popSnapshot() {
+        return false;
+      }
+
+      @Override
+      public void markStepStart(int index) {
+      }
+
+      @Override
+      public boolean rewindToStepStart(int index) {
+        return false;
+      }
+    };
+    TransferContentsController controller = new TransferContentsController(
+        new TransferContentsInteractor(access, new TransferContentsPresenter(viewModel),
+            new ChemistryEngine(List.of(new AcidBaseRule()))));
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+    manager.attach(bench);
+    manager.enableTransfers(controller, viewModel::getItems, viewModel::getInstruction,
+        viewModel::getTitle, prompts);
+  }
+
+  @Test
+  void droppingTheDropperOnTheTubeCountsEachDropThatWentIn() {
+    manager.itemMoved("naoh-1", 200, 200);
+    assertEquals(1, dropsAsked);
+    assertEquals(3, dropClicks);
+    assertTrue(viewModel.getItems().stream().anyMatch(i -> i.getId().equals("conical-1")
+        && !i.getLayerVolumes().isEmpty()));
+  }
+}

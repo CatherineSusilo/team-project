@@ -3,6 +3,7 @@ package view;
 import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
 import adapter.controller.SpawnItemController;
+import adapter.controller.TransferContentsController;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -30,6 +31,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
   private final LabViewModel viewModel;
   private final InstructionPanel instruction = new InstructionPanel();
   private final BenchPanel bench;
+  private final DragDropManager manager;
   private final EquipmentPanel tray;
   private final NavBar nav;
   private final CheckpointView checkpoint;
@@ -66,7 +68,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
     super(new BorderLayout());
     this.viewModel = viewModel;
     this.checkpoint = checkpoint;
-    DragDropManager manager = new DragDropManager(spawnItem, moveItem);
+    this.manager = new DragDropManager(spawnItem, moveItem);
     this.bench = new BenchPanel(manager);
     manager.attach(bench);
     this.tray = new EquipmentPanel(manager);
@@ -117,6 +119,16 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public void setOnExit(Runnable action) {
     this.onExit = action;
+  }
+
+  /**
+   * Turns on pouring on the bench.
+   *
+   * @param controller moves contents between items
+   */
+  public void setTransferContents(TransferContentsController controller) {
+    manager.enableTransfers(controller, viewModel::getItems, viewModel::getInstruction,
+        viewModel::getTitle, new SwingTransferPrompts(() -> this));
   }
 
   /**

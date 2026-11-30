@@ -2,8 +2,12 @@ package view;
 
 import adapter.controller.MoveItemController;
 import adapter.controller.SpawnItemController;
+import adapter.controller.TransferContentsController;
+import adapter.viewmodel.ItemState;
 import java.awt.Component;
 import java.awt.Point;
+import java.util.OptionalDouble;
+import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
 
 /**
@@ -16,6 +20,11 @@ class DragDropManager {
   private final MoveItemController move;
   private BenchPanel bench;
   private String draggingTemplate;
+  private TransferContentsController transfer;
+  private Supplier<Object> stateToken = () -> null;
+  private Supplier<String> instruction = () -> "";
+  private Supplier<String> title = () -> "";
+  private TransferPrompts prompts;
 
   /**
    * Creates the manager.
@@ -35,6 +44,25 @@ class DragDropManager {
    */
   void attach(BenchPanel benchPanel) {
     this.bench = benchPanel;
+  }
+
+  /**
+   * Turns on pouring: dropping a bottle, vial or pipette on a container moves what is in it.
+   *
+   * @param controller moves contents between items
+   * @param token changes whenever the lab state does, so a transfer that went through can be
+   *     told from one that was refused
+   * @param instructionText the current step's instruction, which names how many drops to add
+   * @param titleText the current step's title
+   * @param questions how the student is asked how much
+   */
+  void enableTransfers(TransferContentsController controller, Supplier<Object> token,
+      Supplier<String> instructionText, Supplier<String> titleText, TransferPrompts questions) {
+    this.transfer = controller;
+    this.stateToken = token;
+    this.instruction = instructionText;
+    this.title = titleText;
+    this.prompts = questions;
   }
 
   /**
@@ -87,6 +115,115 @@ class DragDropManager {
    * @param y where its centre now is, vertically
    */
   void itemMoved(String itemId, int x, int y) {
+    if (transfer != null && tryTransfer(itemId, new Point(x, y))) {
+      return;
+    }
     move.execute(itemId, x, y);
+  }
+
+  // Returns true when the drop was a pour (or a cancelled one), so the item stays where it was.
+  private boolean tryTransfer(String sourceId, Point point) {
+    String targetId = bench.itemAt(point, sourceId);
+    if (targetId == null) {
+      return false;
+    }
+    ItemState source = bench.stateOf(sourceId);
+    ItemState target = bench.stateOf(targetId);
+    TransferRouter.Kind kind = TransferRouter.kindFor(source, target);
+    switch (kind) {
+      case SOLVENT:
+        askMl("Pour " + source.getLabel() + " into " + target.getLabel(), source, target,
+            TransferRouter.defaultSolventMl(target), 50);
+        return true;
+      case GRAMS:
+        askGrams(source, target);
+        return true;
+      case DROPS:
+        countDrops(source, target);
+        return true;
+      case POUR:
+        askMl("Pour " + source.getLabel() + " onto the funnel", source, target,
+            TransferRouter.volumeOf(source), TransferRouter.volumeOf(source));
+        return true;
+      case DRAW:
+        double room = TransferRouter.PIPETTE_ML - TransferRouter.volumeOf(target);
+        askMl("Draw up from " + source.getLabel(), source, target,
+            Math.min(room, TransferRouter.volumeOf(source)), room);
+        return true;
+      case PIPETTE:
+        usePipette(source, target);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private void askMl(String text, ItemState source, ItemState target, double initial,
+      double max) {
+    OptionalDouble ml = prompts.amount(text, "mL", initial, Math.max(max, 0.5));
+    if (ml.isPresent() && ml.getAsDouble() > 0) {
+      send(source.getId(), target.getId(), ml.getAsDouble(), "ML");
+    }
+  }
+
+  private void askGrams(ItemState source, ItemState target) {
+    OptionalDouble grams = prompts.amount("Add the unknown to " + target.getLabel(), "g",
+        TransferRouter.DEFAULT_GRAMS, TransferRouter.MAX_GRAMS);
+    if (grams.isPresent() && grams.getAsDouble() > 0) {
+      send(source.getId(), target.getId(), grams.getAsDouble(), "GRAMS");
+    }
+  }
+
+  private void countDrops(ItemState source, ItemState target) {
+    int goal = TransferRouter.dropGoal(instruction.get());
+    prompts.drops(title.get(), source.getLabel(), goal,
+        () -> send(source.getId(), target.getId(), 1, "DROPS"));
+  }
+
+  private void usePipette(ItemState pipette, ItemState target) {
+    double holds = TransferRouter.volumeOf(pipette);
+    double available = TransferRouter.volumeOf(target);
+    if (target.getType().equals("BUCHNER_FUNNEL")) {
+      if (holds <= 0) {
+        prompts.notice("The pipette is empty. Draw up some liquid first.");
+        return;
+      }
+      int goal = TransferRouter.dropGoal(instruction.get());
+      prompts.drops(title.get(), "liquid", goal,
+          () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
+      return;
+    }
+    boolean canDispense = holds > 0;
+    boolean canDraw = TransferRouter.isDrawable(target.getType()) && available > 0
+        && holds < TransferRouter.PIPETTE_ML;
+    boolean canPump = available > 0;
+    if (!canDispense && !canDraw) {
+      prompts.notice("The pipette is empty and there is nothing to draw up here.");
+      return;
+    }
+    TransferPrompts.PipetteChoice choice = prompts.pipette("Pipette and "
+        + target.getLabel(), canDispense, canDraw, canPump, holds, available,
+        TransferRouter.pumpGoal(title.get(), instruction.get()));
+    if (choice == null || choice.getAmount() <= 0) {
+      return;
+    }
+    switch (choice.getMode()) {
+      case DISPENSE:
+        send(pipette.getId(), target.getId(), choice.getAmount(), "ML");
+        break;
+      case DRAW:
+        send(target.getId(), pipette.getId(), choice.getAmount(), "ML");
+        break;
+      default:
+        send(pipette.getId(), target.getId(), choice.getAmount(), "MIXES");
+        break;
+    }
+  }
+
+  // Runs one transfer and says whether the lab accepted it.
+  private boolean send(String sourceId, String targetId, double amount, String unit) {
+    Object before = stateToken.get();
+    transfer.execute(sourceId, targetId, amount, unit);
+    return stateToken.get() != before;
   }
 }

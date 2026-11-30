@@ -12,6 +12,7 @@ import adapter.controller.SearchCompoundController;
 import adapter.controller.ShowCheckpointController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.SubmitQuizController;
+import adapter.controller.TransferContentsController;
 import adapter.controller.UndoController;
 import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
@@ -25,6 +26,7 @@ import adapter.presenter.SearchCompoundPresenter;
 import adapter.presenter.ShowCheckpointPresenter;
 import adapter.presenter.SpawnItemPresenter;
 import adapter.presenter.SubmitQuizPresenter;
+import adapter.presenter.TransferContentsPresenter;
 import adapter.presenter.UndoPresenter;
 import adapter.viewmodel.CheckpointViewModel;
 import adapter.viewmodel.CompoundViewModel;
@@ -34,6 +36,8 @@ import adapter.viewmodel.QuizViewModel;
 import data.JsonLabDataAccessObject;
 import data.PubChemCompoundDataAccessObject;
 import data.RandomChoiceOrderer;
+import entity.AcidBaseRule;
+import entity.ChemistryEngine;
 import entity.ItemFactory;
 import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;
@@ -42,6 +46,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 import java.util.Random;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -58,6 +63,7 @@ import usecase.searchcompound.SearchCompoundInteractor;
 import usecase.showcheckpoint.ShowCheckpointInteractor;
 import usecase.spawnitem.SpawnItemInteractor;
 import usecase.submitquiz.SubmitQuizInteractor;
+import usecase.transfercontents.TransferContentsInteractor;
 import usecase.undo.UndoInteractor;
 import view.CheckpointView;
 import view.CompoundSearchView;
@@ -110,6 +116,9 @@ public class LabApp {
             new ItemFactory()));
     MoveItemController moveItemController = new MoveItemController(
         new MoveItemInteractor(dataAccess, new MoveItemPresenter(labViewModel)));
+    TransferContentsController transferContentsController = new TransferContentsController(
+        new TransferContentsInteractor(dataAccess, new TransferContentsPresenter(labViewModel),
+            new ChemistryEngine(List.of(new AcidBaseRule()))));
     UndoController undoController = new UndoController(
         new UndoInteractor(dataAccess, new UndoPresenter(labViewModel)));
     ResetModuleController resetModuleController = new ResetModuleController(
@@ -143,6 +152,7 @@ public class LabApp {
       LabView labView = new LabView(labViewModel, navigateStepController, spawnItemController,
           moveItemController, checkpointView);
       labView.setOnUndo(undoController::execute);
+      labView.setTransferContents(transferContentsController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
             frame.setContentPane(page);

@@ -1,0 +1,92 @@
+package view;
+
+import java.util.OptionalDouble;
+import java.util.function.BooleanSupplier;
+
+/**
+ * The questions the bench asks the student while pouring: how much, which pipette action, and
+ * the drop-by-drop counter. A real window in the app ({@link SwingTransferPrompts}); a fake in
+ * tests, so no dialog ever blocks them.
+ */
+interface TransferPrompts {
+
+  /** What a pipette can do to the vessel it is dropped on. */
+  enum Mode {
+    /** Empty the pipette into the vessel. */
+    DISPENSE,
+    /** Draw liquid up from the vessel. */
+    DRAW,
+    /** Pump the pipette to mix the vessel. */
+    PUMP
+  }
+
+  /** The student's pick in the pipette prompt. */
+  final class PipetteChoice {
+    private final Mode mode;
+    private final double amount;
+
+    /**
+     * Creates a choice.
+     *
+     * @param mode what the pipette does
+     * @param amount mL for dispense and draw, the number of pumps for pump
+     */
+    PipetteChoice(Mode mode, double amount) {
+      this.mode = mode;
+      this.amount = amount;
+    }
+
+    Mode getMode() {
+      return mode;
+    }
+
+    double getAmount() {
+      return amount;
+    }
+  }
+
+  /**
+   * Asks how much to move.
+   *
+   * @param title the prompt's title, e.g. "Pour into the cylinder"
+   * @param unit what the number is, e.g. "mL" or "g"
+   * @param initial the pre-filled amount
+   * @param max the most it allows
+   * @return the amount, or empty if the student cancelled
+   */
+  OptionalDouble amount(String title, String unit, double initial, double max);
+
+  /**
+   * Asks what the pipette should do.
+   *
+   * @param title the prompt's title
+   * @param canDispense whether the pipette has liquid to give
+   * @param canDraw whether the vessel has liquid to draw
+   * @param canPump whether the vessel has liquid to mix
+   * @param holds how much the pipette holds now, in mL
+   * @param available how much the vessel holds, in mL
+   * @param pumps the pre-filled number of pumps
+   * @return the choice, or null if the student cancelled
+   */
+  PipetteChoice pipette(String title, boolean canDispense, boolean canDraw, boolean canPump,
+      double holds, double available, int pumps);
+
+  /**
+   * Shows a counter with an add-a-drop button. Each press calls {@code addDrop}, which says
+   * whether the drop went in; the counter only counts the ones that did. Returns when the
+   * student is done.
+   *
+   * @param title the prompt's title
+   * @param what what is being dropped, e.g. "NaOH"
+   * @param goal how many drops the step asks for, or 0 if it does not say
+   * @param addDrop adds one drop, returning false if it was refused
+   */
+  void drops(String title, String what, int goal, BooleanSupplier addDrop);
+
+  /**
+   * Tells the student something, e.g. that there is nothing to draw up.
+   *
+   * @param message the text
+   */
+  void notice(String message);
+}

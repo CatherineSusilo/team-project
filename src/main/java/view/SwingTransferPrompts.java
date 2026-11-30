@@ -1,0 +1,190 @@
+package view;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dialog;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+
+/** The real prompts: small dialogs over the lab window. */
+final class SwingTransferPrompts implements TransferPrompts {
+
+  private static final double ML_STEP = 0.5;
+  private static final double GRAM_STEP = 0.001;
+  private static final double PUMP_STEP = 1;
+
+  private final Supplier<Component> owner;
+
+  /**
+   * Creates the prompts.
+   *
+   * @param owner the window the dialogs open over, looked up each time (it can change)
+   */
+  SwingTransferPrompts(Supplier<Component> owner) {
+    this.owner = owner;
+  }
+
+  @Override
+  public OptionalDouble amount(String title, String unit, double initial, double max) {
+    boolean grams = "g".equals(unit);
+    JSpinner spinner = spinner(initial, max, grams ? GRAM_STEP : ML_STEP, grams);
+    JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    panel.add(new JLabel("Amount:"));
+    panel.add(spinner);
+    panel.add(new JLabel(unit));
+    int answer = JOptionPane.showConfirmDialog(owner.get(), panel, title,
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (answer != JOptionPane.OK_OPTION) {
+      return OptionalDouble.empty();
+    }
+    return OptionalDouble.of(valueOf(spinner));
+  }
+
+  @Override
+  public PipetteChoice pipette(String title, boolean canDispense, boolean canDraw,
+      boolean canPump, double holds, double available, int pumps) {
+    Map<Mode, JRadioButton> buttons = new EnumMap<>(Mode.class);
+    ButtonGroup group = new ButtonGroup();
+    JPanel modes = new JPanel(new java.awt.GridLayout(0, 1));
+    addMode(modes, group, buttons, Mode.DISPENSE, canDispense, "Empty the pipette into it");
+    addMode(modes, group, buttons, Mode.DRAW, canDraw, "Draw liquid up");
+    addMode(modes, group, buttons, Mode.PUMP, canPump, "Pump to mix");
+    for (Mode mode : Mode.values()) {
+      if (buttons.get(mode).isEnabled()) {
+        buttons.get(mode).setSelected(true);
+        break;
+      }
+    }
+
+    JSpinner spinner = spinner(0, TransferRouter.PIPETTE_ML, ML_STEP, false);
+    JLabel unit = new JLabel("mL");
+    Runnable refill = () -> {
+      Mode mode = selected(buttons);
+      SpinnerNumberModel model = (SpinnerNumberModel) spinner.getModel();
+      if (mode == Mode.PUMP) {
+        model.setMaximum((double) 200);
+        model.setStepSize(PUMP_STEP);
+        model.setValue((double) pumps);
+        spinner.setEditor(new JSpinner.NumberEditor(spinner, "0"));
+        unit.setText("pumps");
+      } else {
+        double most = mode == Mode.DISPENSE ? holds
+            : Math.min(available, TransferRouter.PIPETTE_ML - holds);
+        model.setMaximum(most);
+        model.setStepSize(ML_STEP);
+        model.setValue(most);
+        spinner.setEditor(new JSpinner.NumberEditor(spinner, "0.0#"));
+        unit.setText("mL");
+      }
+    };
+    for (JRadioButton button : buttons.values()) {
+      button.addActionListener(event -> refill.run());
+    }
+    refill.run();
+
+    JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    row.add(new JLabel("Amount:"));
+    row.add(spinner);
+    row.add(unit);
+    JPanel panel = new JPanel(new BorderLayout(0, 6));
+    panel.add(modes, BorderLayout.CENTER);
+    panel.add(row, BorderLayout.SOUTH);
+    int answer = JOptionPane.showConfirmDialog(owner.get(), panel, title,
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (answer != JOptionPane.OK_OPTION) {
+      return null;
+    }
+    return new PipetteChoice(selected(buttons), valueOf(spinner));
+  }
+
+  @Override
+  public void drops(String title, String what, int goal, BooleanSupplier addDrop) {
+    Component parent = owner.get();
+    JDialog dialog = new JDialog(
+        parent == null ? null : javax.swing.SwingUtilities.getWindowAncestor(parent), title,
+        Dialog.ModalityType.APPLICATION_MODAL);
+    int[] added = {0};
+    JLabel counter = new JLabel(counterText(0, goal), JLabel.CENTER);
+    counter.setFont(counter.getFont().deriveFont(Font.BOLD, 28f));
+    JButton add = new JButton("+ Add a drop of " + what);
+    add.addActionListener(event -> {
+      if (addDrop.getAsBoolean()) {
+        added[0]++;
+        counter.setText(counterText(added[0], goal));
+      }
+    });
+    JButton done = new JButton("Done");
+    done.addActionListener(event -> dialog.dispose());
+    JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+    buttons.add(add);
+    buttons.add(done);
+    JPanel content = new JPanel(new BorderLayout(0, 12));
+    content.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
+    content.add(counter, BorderLayout.CENTER);
+    content.add(buttons, BorderLayout.SOUTH);
+    dialog.setContentPane(content);
+    dialog.pack();
+    dialog.setLocationRelativeTo(parent);
+    dialog.setVisible(true);
+  }
+
+  @Override
+  public void notice(String message) {
+    JOptionPane.showMessageDialog(owner.get(), message, "Pipette",
+        JOptionPane.INFORMATION_MESSAGE);
+  }
+
+  /** "7 / 10", or just "7" when the step names no number. */
+  static String counterText(int added, int goal) {
+    return goal > 0 ? added + " / " + goal : String.valueOf(added);
+  }
+
+  private static void addMode(JPanel panel, ButtonGroup group, Map<Mode, JRadioButton> buttons,
+      Mode mode, boolean enabled, String text) {
+    JRadioButton button = new JRadioButton(text);
+    button.setEnabled(enabled);
+    group.add(button);
+    panel.add(button);
+    buttons.put(mode, button);
+  }
+
+  private static Mode selected(Map<Mode, JRadioButton> buttons) {
+    for (Map.Entry<Mode, JRadioButton> entry : buttons.entrySet()) {
+      if (entry.getValue().isSelected()) {
+        return entry.getKey();
+      }
+    }
+    return Mode.DISPENSE;
+  }
+
+  private static JSpinner spinner(double initial, double max, double step, boolean grams) {
+    JSpinner spinner = new JSpinner(new SpinnerNumberModel(Math.min(initial, max), 0.0, max,
+        step));
+    spinner.setEditor(new JSpinner.NumberEditor(spinner, grams ? "0.000" : "0.0#"));
+    return spinner;
+  }
+
+  private static double valueOf(JSpinner spinner) {
+    try {
+      spinner.commitEdit();
+    } catch (java.text.ParseException e) {
+      // keep the last good value
+    }
+    return ((Number) spinner.getValue()).doubleValue();
+  }
+}

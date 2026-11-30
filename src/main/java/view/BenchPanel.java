@@ -95,12 +95,41 @@ class BenchPanel extends JPanel {
    * @return the id of the topmost item there, or null if there is none
    */
   String itemAt(Point point) {
+    return itemAt(point, null);
+  }
+
+  /**
+   * Finds which item sits at a point, ignoring one (the item being dragged).
+   *
+   * @param point a point on the bench
+   * @param excludeId the id to skip, or null
+   * @return the id of the topmost other item there, or null if there is none
+   */
+  String itemAt(Point point, String excludeId) {
     for (int i = items.size() - 1; i >= 0; i--) {
       ItemState item = items.get(i);
+      if (item.getId().equals(excludeId)) {
+        continue;
+      }
       Dimension size = sizeOf(templateOf(item));
       if (Math.abs(point.x - item.getX()) <= size.width / 2.0
           && Math.abs(point.y - item.getY()) <= size.height / 2.0) {
         return item.getId();
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Looks an item up by id.
+   *
+   * @param id the item's id
+   * @return its state, or null if it is not on the bench
+   */
+  ItemState stateOf(String id) {
+    for (ItemState item : items) {
+      if (item.getId().equals(id)) {
+        return item;
       }
     }
     return null;
@@ -162,6 +191,7 @@ class BenchPanel extends JPanel {
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
       drawThing(g, templateOf(item), item.getLabel(), x, y, 1f);
+      drawContents(g, item, x, y);
     }
     if (ghostTemplate != null && ghostCentre != null) {
       drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f);
@@ -190,6 +220,20 @@ class BenchPanel extends JPanel {
     g.setStroke(new java.awt.BasicStroke(1f));
     g.setColor(DARK);
     g.fillRect(0, getHeight() - 6, getWidth(), 6);
+  }
+
+  /** A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". */
+  private static void drawContents(Graphics2D g, ItemState item, int cx, int cy) {
+    String text = TransferRouter.contentsOf(item);
+    if (text.isEmpty()) {
+      return;
+    }
+    Dimension size = sizeOf(templateOf(item));
+    g.setColor(new Color(0x555555));
+    g.setFont(Theme.SANS_REGULAR.deriveFont(Theme.BODY_SIZE_SMALL - 1f));
+    FontMetrics metrics = g.getFontMetrics();
+    g.drawString(text, cx - metrics.stringWidth(text) / 2,
+        cy + size.height / 2 + metrics.getAscent() * 2 + 4);
   }
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,

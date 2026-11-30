@@ -1,0 +1,65 @@
+package view;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import adapter.viewmodel.ItemState;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class TransferRouterTest {
+
+  private static ItemState item(String type) {
+    return new ItemState("x-1", type, "x", 0, 0);
+  }
+
+  private static ItemState filled(String type, List<String> phases, List<Double> volumes,
+      boolean solid) {
+    return new ItemState("x-1", type, "x", 0, 0, phases, volumes, solid, false, false, false,
+        "", 7.0);
+  }
+
+  @Test
+  void bottlesAndVialsRouteByWhatTheyHold() {
+    assertEquals(TransferRouter.Kind.SOLVENT,
+        TransferRouter.kindFor(item("SOLVENT_BOTTLE"), item("GRADUATED_CYLINDER")));
+    assertEquals(TransferRouter.Kind.DROPS,
+        TransferRouter.kindFor(item("DROPPER"), item("CONICAL_TUBE")));
+    assertEquals(TransferRouter.Kind.GRAMS,
+        TransferRouter.kindFor(item("VIAL"), item("CONICAL_TUBE")));
+  }
+
+  @Test
+  void pipettesAndTubesRoute() {
+    assertEquals(TransferRouter.Kind.PIPETTE,
+        TransferRouter.kindFor(item("PIPETTE"), item("CONICAL_TUBE")));
+    assertEquals(TransferRouter.Kind.NONE,
+        TransferRouter.kindFor(item("PIPETTE"), item("PIPETTE")));
+    assertEquals(TransferRouter.Kind.POUR,
+        TransferRouter.kindFor(item("TEST_TUBE"), item("BUCHNER_FUNNEL")));
+    assertEquals(TransferRouter.Kind.DRAW,
+        TransferRouter.kindFor(item("CONICAL_TUBE"), item("PIPETTE")));
+    assertEquals(TransferRouter.Kind.NONE,
+        TransferRouter.kindFor(item("SCALE"), item("CONICAL_TUBE")));
+    assertEquals(TransferRouter.Kind.NONE,
+        TransferRouter.kindFor(item("DROPPER"), item("SCALE")));
+  }
+
+  @Test
+  void goalsComeFromTheStepText() {
+    assertEquals(10, TransferRouter.dropGoal("Add 10 drops of 3 M NaOH to the conical tube."));
+    assertEquals(3, TransferRouter.dropGoal("Rinse with 2-3 drops of cold ether."));
+    assertEquals(0, TransferRouter.dropGoal("Weigh the sample."));
+    assertEquals(30, TransferRouter.pumpGoal("A7 Mix", "Mix about 30 times with the pipette"));
+    assertEquals(15, TransferRouter.pumpGoal("A5 Solvents", "Mix with a pipette."));
+  }
+
+  @Test
+  void contentsAreDescribedInWords() {
+    ItemState tube = filled("CONICAL_TUBE", List.of("ORGANIC", "AQUEOUS"), List.of(4.0, 2.0),
+        true);
+    assertEquals(6.0, TransferRouter.volumeOf(tube), 1e-9);
+    assertEquals("ether 4.0 mL, water 2.0 mL, solid", TransferRouter.contentsOf(tube));
+    assertEquals("", TransferRouter.contentsOf(item("CONICAL_TUBE")));
+    assertEquals(6.0, TransferRouter.defaultSolventMl(item("GRADUATED_CYLINDER")), 1e-9);
+  }
+}
