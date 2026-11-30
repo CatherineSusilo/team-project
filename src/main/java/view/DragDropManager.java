@@ -146,9 +146,9 @@ class DragDropManager {
             TransferRouter.volumeOf(source), TransferRouter.volumeOf(source));
         return true;
       case DRAW:
+        double room = TransferRouter.PIPETTE_ML - TransferRouter.volumeOf(target);
         askMl("Draw up from " + source.getLabel(), source, target,
-            Math.min(TransferRouter.PIPETTE_ML, TransferRouter.volumeOf(source)),
-            TransferRouter.PIPETTE_ML);
+            Math.min(room, TransferRouter.volumeOf(source)), room);
         return true;
       case PIPETTE:
         usePipette(source, target);
@@ -194,7 +194,8 @@ class DragDropManager {
       return;
     }
     boolean canDispense = holds > 0;
-    boolean canDraw = available > 0 && holds < TransferRouter.PIPETTE_ML;
+    boolean canDraw = TransferRouter.isDrawable(target.getType()) && available > 0
+        && holds < TransferRouter.PIPETTE_ML;
     boolean canPump = available > 0;
     if (!canDispense && !canDraw) {
       prompts.notice("The pipette is empty and there is nothing to draw up here.");
