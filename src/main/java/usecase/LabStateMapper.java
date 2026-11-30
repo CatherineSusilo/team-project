@@ -2,9 +2,11 @@ package usecase;
 
 import entity.Lab;
 import entity.LabItem;
+import entity.LabRecord;
 import entity.LabStep;
 import entity.Layer;
 import entity.Range;
+import entity.RecoveryCalculator;
 import entity.Scale;
 import entity.StepStatus;
 import entity.TemplateItem;
@@ -71,6 +73,23 @@ public final class LabStateMapper {
   }
 
   /**
+   * Writes the B6 percent recovery the way the screen shows it, e.g. "75.0%". The solid is the
+   * watch glass with the solid (B6) minus the empty glass (B5), out of the unknown weighed in A4.
+   *
+   * @param record the lab's results so far
+   * @return the text, or "" until the glass with the solid weighs more than it did empty
+   */
+  public static String percentRecovery(LabRecord record) {
+    if (record.getStartMassG() <= 0 || record.getWatchGlassMassG() <= 0
+        || record.getFinalMassG() <= record.getWatchGlassMassG()) {
+      return "";
+    }
+    double percent = new RecoveryCalculator().percentRecovery(record.getStartMassG(),
+        record.getFinalMassG() - record.getWatchGlassMassG());
+    return String.format(Locale.ROOT, "%.1f%%", percent);
+  }
+
+  /**
    * Describes the lab as it is now.
    *
    * @param lab the lab to describe
@@ -91,6 +110,6 @@ public final class LabStateMapper {
     return new LabStateData(lab.getCurrentIndex(), lab.getStepCount(), titles,
         step.getTitle(), step.getInstruction(), status, lab.message(), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
-        meltingRange(lab.getRecord().getMeltingRange()));
+        meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()));
   }
 }

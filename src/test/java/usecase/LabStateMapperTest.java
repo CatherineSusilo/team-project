@@ -94,4 +94,27 @@ class LabStateMapperTest {
     lab.getRecord().setMeltingRange(new Range(125, 132));
     assertEquals("125-132 °C", LabStateMapper.from(lab).getMeltingRange());
   }
+
+  @Test
+  void percentRecoveryIsBlankBeforeB6() {
+    assertEquals("", LabStateMapper.from(lab()).getPercentRecovery());
+  }
+
+  @Test
+  void percentRecoveryIsBlankWhenOnlyTheEmptyGlassIsWeighed() {
+    Lab lab = lab();
+    lab.getRecord().setStartMassG(0.200);                        // A4
+    lab.getRecord().setWatchGlassMassG(20.000);                  // B5
+    lab.getRecord().setFinalMassG(20.000);                       // the empty glass again
+    assertEquals("", LabStateMapper.from(lab).getPercentRecovery());
+  }
+
+  @Test
+  void showsThePercentRecoveryOnceTheProductIsWeighed() {
+    Lab lab = lab();
+    lab.getRecord().setStartMassG(0.200);
+    lab.getRecord().setWatchGlassMassG(20.000);
+    lab.getRecord().setFinalMassG(20.150);                       // 0.150 g of solid
+    assertEquals("75.0%", LabStateMapper.from(lab).getPercentRecovery());
+  }
 }
