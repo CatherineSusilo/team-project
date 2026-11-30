@@ -95,6 +95,12 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       return;
     }
 
+    // B6: the spatula scrapes the solid off the funnel onto the watch glass
+    if (typeOf(bench, in.getSourceId()) == ItemType.BUCHNER_FUNNEL) {
+      scrape(lab, bench, in, target);
+      return;
+    }
+
     // everything else is a liquid: drops become mL (10 drops = 0.5 mL)
     double ml;
     if (in.getUnit() == TransferUnit.DROPS) {
@@ -245,6 +251,33 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       funnel.addRinse();
     }
     finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), ml,
+        null, ""));
+  }
+
+  // B6: all the solid comes off the funnel at once, whatever amount was asked for. Only after
+  // B5: an empty funnel can't dry, and the recovery needs the empty glass's mass.
+  private void scrape(Lab lab, Bench bench, TransferContentsInputData in, Mixture glass) {
+    if (typeOf(bench, in.getTargetId()) != ItemType.WATCH_GLASS) {
+      presenter.prepareFailView("Scrape the solid onto the watch glass.");
+      return;
+    }
+    BuchnerFunnel funnel = (BuchnerFunnel) bench.getItem(in.getSourceId());
+    if (funnel.getMixture().getLayers().isEmpty()) {
+      presenter.prepareFailView("There's no solid on the funnel.");
+      return;
+    }
+    if (!funnel.isDry()) {
+      presenter.prepareFailView("Dry the solid first.");
+      return;
+    }
+    if (lab.getRecord().getWatchGlassMassG() <= 0) {
+      presenter.prepareFailView("Weigh the empty watch glass first.");
+      return;
+    }
+    dataAccess.pushSnapshot();
+    final double grams = drug(funnel.getMixture());
+    glass.pour(funnel.getMixture());                 // leaves the funnel empty
+    finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), grams,
         null, ""));
   }
 

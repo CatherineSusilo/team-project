@@ -229,9 +229,17 @@ public final class Lab3Definition {
         List.of("vacuum_tap", "watch_glass"), false,
         List.of(new TimerStep(ItemType.BUCHNER_FUNNEL, BuchnerFunnel.DRY_MINUTES),
             new WeighStep(RecordField.WATCH_GLASS, new Range(19.5, 20.5)))));
-    steps.add(step(steps, "B6 Weigh the product",
+    // B6: the solid scraped onto the watch glass and weighed with it (for the % recovery). The
+    // glass has to weigh more than it did empty in B5, so re-weighing it empty doesn't count.
+    steps.add(new MultiPartStep(steps.size(), "B6 Weigh the product",
         "Weigh the solid on the watch glass. The % recovery will show here.",
-        List.of(), List.of()));
+        "Scrape all the solid from the funnel onto the watch glass, then put the glass on the "
+            + "scale.",
+        List.of("spatula"), false,
+        List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
+                lab -> lab.getRecord().getFinalMassG() > lab.getRecord().getWatchGlassMassG(),
+                Lab3Definition::isBenchAction),
+            new WeighStep(RecordField.FINAL, new Range(19.5, 21)))));
     // B7: the melting range is measured (START), then the right drug is picked
     steps.add(new CheckStep(steps.size(), "B7 Melting point",
         "Measure the melting range, then pick which drug you think the unknown is.",
