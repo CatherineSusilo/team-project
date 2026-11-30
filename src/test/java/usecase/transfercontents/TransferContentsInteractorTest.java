@@ -625,4 +625,65 @@ class TransferContentsInteractorTest {
     interactor.execute(new TransferContentsInputData("testTube", "funnel", 3, TransferUnit.ML));
     assertEquals(1, bench.snapshots);
   }
+
+  // ----- B6: scraping the solid onto the watch glass -----
+
+  /** After B3: 0.150 g of the drug on the funnel, and an empty watch glass (20 g) beside it. */
+  private BuchnerFunnel solidOnTheFunnel() {
+    BuchnerFunnel funnel = filtrationSetUp(true);
+    interactor.execute(new TransferContentsInputData("testTube", "funnel", 3, TransferUnit.ML));
+    bench.addVessel("watchGlass", ItemType.WATCH_GLASS, 0);
+    bench.snapshots = 0;
+    error = null;
+    return funnel;
+  }
+
+  @Test
+  void theSpatulaMovesAllTheSolidOntoTheWatchGlass() {
+    solidOnTheFunnel();
+    interactor.execute(new TransferContentsInputData("funnel", "watchGlass", 0.1,
+        TransferUnit.GRAMS));                               // any amount: it all comes off
+    assertNull(error);
+    assertEquals(0.150, bench.getMixture("watchGlass").amountOf(Substances.ASPIRIN), TOLERANCE);
+    assertTrue(bench.getMixture("funnel").getLayers().isEmpty());
+    assertEquals(1, bench.snapshots);
+  }
+
+  @Test
+  void aDriedSolidComesOffDry() {
+    BuchnerFunnel funnel = solidOnTheFunnel();
+    funnel.advance(BuchnerFunnel.DRY_MINUTES,
+        (FiltrationFlask) bench.getLab().getBench().getItem("flask"), true);   // B5
+    interactor.execute(new TransferContentsInputData("funnel", "watchGlass", 0.150,
+        TransferUnit.GRAMS));
+    assertEquals(0, bench.getMixture("watchGlass").totalVolume(), TOLERANCE);
+  }
+
+  @Test
+  void anUndriedSolidBringsWaterWithIt() {
+    solidOnTheFunnel();                                     // B5 skipped
+    interactor.execute(new TransferContentsInputData("funnel", "watchGlass", 0.150,
+        TransferUnit.GRAMS));
+    assertTrue(bench.getMixture("watchGlass").totalVolume() > 0);   // B7 will melt low
+  }
+
+  @Test
+  void scrapingAnEmptyFunnelFails() {
+    filtrationSetUp(true);                                  // nothing poured on yet
+    bench.addVessel("watchGlass", ItemType.WATCH_GLASS, 0);
+    interactor.execute(new TransferContentsInputData("funnel", "watchGlass", 0.1,
+        TransferUnit.GRAMS));
+    assertEquals("There's no solid on the funnel.", error);
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
+  void theSolidOnlyGoesOntoTheWatchGlass() {
+    solidOnTheFunnel();
+    interactor.execute(new TransferContentsInputData("funnel", "emptyConical", 0.1,
+        TransferUnit.GRAMS));
+    assertEquals("Scrape the solid onto the watch glass.", error);
+    assertEquals(0.150, bench.getMixture("funnel").amountOf(Substances.ASPIRIN), TOLERANCE);
+    assertEquals(0, bench.snapshots);
+  }
 }

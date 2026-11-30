@@ -26,6 +26,9 @@ import usecase.LabStateMapper;
  * lab manual (e.g. HCl into the ether cylinder) is rejected and nothing changes.
  */
 public class TransferContentsInteractor implements TransferContentsInputBoundary {
+  // The water an undried solid carries onto the watch glass, in mL (one drop).
+  private static final double WET_SOLID_WATER_ML = StockBottle.DROP_ML;
+
   private final LabDataAccessInterface dataAccess;
   private final TransferContentsOutputBoundary presenter;
   private final ChemistryEngine chemistry;
@@ -92,6 +95,12 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       unknown.addTo(target, in.getAmount());
       finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(),
           in.getAmount(), null, ""));
+      return;
+    }
+
+    // B6: the spatula scrapes the solid off the funnel onto the watch glass
+    if (typeOf(bench, in.getSourceId()) == ItemType.BUCHNER_FUNNEL) {
+      scrape(lab, bench, in, target);
       return;
     }
 
@@ -245,6 +254,27 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       funnel.addRinse();
     }
     finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), ml,
+        null, ""));
+  }
+
+  // B6: all the solid comes off the funnel at once, whatever amount was asked for.
+  private void scrape(Lab lab, Bench bench, TransferContentsInputData in, Mixture glass) {
+    if (typeOf(bench, in.getTargetId()) != ItemType.WATCH_GLASS) {
+      presenter.prepareFailView("Scrape the solid onto the watch glass.");
+      return;
+    }
+    BuchnerFunnel funnel = (BuchnerFunnel) bench.getItem(in.getSourceId());
+    if (funnel.getMixture().getLayers().isEmpty()) {
+      presenter.prepareFailView("There's no solid on the funnel.");
+      return;
+    }
+    dataAccess.pushSnapshot();
+    final double grams = drug(funnel.getMixture());
+    glass.pour(funnel.getMixture());                 // leaves the funnel empty
+    if (!funnel.isDry()) {
+      glass.add(Substances.WATER, WET_SOLID_WATER_ML);
+    }
+    finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), grams,
         null, ""));
   }
 
