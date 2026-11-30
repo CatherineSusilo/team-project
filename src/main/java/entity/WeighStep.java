@@ -5,8 +5,9 @@ import java.util.List;
 /**
  * Weighing something on the scale and writing the result into the lab's record: the unknown
  * scooped into the tube on the tared scale in A4, and the empty watch glass in B5 (so B6 can
- * work out the % recovery). The reading is written down after each action, and the step is done
- * once a reading in the range has been written down. B6 can reuse it with FINAL.
+ * work out the % recovery), and the glass with the product in B6 (FINAL). The reading is written
+ * down after each action until the step is done, and the step is done once a reading in the
+ * range has been written down.
  */
 public class WeighStep extends LabStep {
   private final RecordField field;
@@ -28,8 +29,9 @@ public class WeighStep extends LabStep {
   /**
    * Writes the scale reading into the record when it is in the range, after each action (for
    * example the glass dropped on the scale). A reading out of the range clears it, so scooping
-   * too much in A4 undoes the start mass. An empty scale keeps the last reading, so the watch
-   * glass can come off the scale again in B5.
+   * too much in A4 before the step is done undoes the start mass. An empty scale keeps the last
+   * reading, so the watch glass can come off the scale again in B5. Once the step is done, the
+   * lab stops calling this, so the reading it finished with stays put.
    *
    * @param lab the lab the action happened in
    */
@@ -52,6 +54,21 @@ public class WeighStep extends LabStep {
   public boolean isComplete(Lab lab) {
     // done once a reading in the range is written down; only looks, never writes
     return grams.contains(recorded(lab.getRecord()));
+  }
+
+  /**
+   * The most unknown A4 allows in the tube, so AmountRule flags a scoop too many (even one after
+   * the step is done, which no longer changes the start mass). The other weighings only read
+   * the scale, so they have none.
+   *
+   * @return the grams range for START, otherwise null
+   */
+  @Override
+  public Range amountRange() {
+    if (field == RecordField.START) {
+      return grams;
+    }
+    return null;
   }
 
   @Override

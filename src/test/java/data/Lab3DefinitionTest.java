@@ -196,6 +196,43 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void a4ScoopingMoreAfterItIsDoneIsFlagged() {
+    Lab lab = at(A4);
+    take(lab, "unknown_vial");                                   // unknown_vial-1
+    Scale scale = (Scale) take(lab, "scale");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());
+    scoop(lab, conical, 0.200);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    lab.getUnknown().addTo(conical.getMixture(), 0.100);         // one scoop too many
+    Action more = new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", conical.getId(), 0.100,
+        null, "");
+    assertEquals("Too much: 0.300 g", new AmountRule().check(lab, more));   // so it's undone
+  }
+
+  @Test
+  void a4ScoopingTheRightAmountIsNotFlagged() {
+    Lab lab = at(A4);
+    take(lab, "unknown_vial");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    lab.getUnknown().addTo(conical.getMixture(), 0.200);
+    assertNull(new AmountRule().check(lab, new Action(ActionKind.MOVE_LIQUID,
+        "unknown_vial-1", conical.getId(), 0.200, null, "")));
+  }
+
+  @Test
+  void a4DoesNotMeasureLiquidAgainstTheUnknownsGrams() {
+    Lab lab = at(A4);
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    conical.getMixture().add(Substances.WATER, 2);               // 2 mL isn't 2 g of unknown
+    assertNull(new AmountRule().check(lab, new Action(ActionKind.MOVE_LIQUID, "pipette-1",
+        conical.getId(), 2, null, "")));
+  }
+
+  @Test
   void a4WithoutTaringIsNotDone() {
     Lab lab = at(A4);
     Scale scale = (Scale) take(lab, "scale");
