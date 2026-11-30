@@ -176,7 +176,7 @@ public final class Lab3Definition {
         "Add about 2 mL of water to the conical tube, mix it 30 times, wait for the layers to "
             + "separate, then move the bottom (water) layer into the test tube. Too much? Undo "
             + "and add about 2 mL.",
-        List.of(), false,
+        List.of("pipette"), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 Lab3Definition::secondWashAdded, Lab3Definition::isBenchAction),
             new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX),
