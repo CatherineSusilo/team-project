@@ -34,4 +34,11 @@ class ItemActionsTest {
     assertTrue(ItemActions.isStirRod(new ItemState("stir_rod-1", "TOOL", "", 0, 0)));
     assertFalse(ItemActions.isStirRod(new ItemState("spatula-1", "TOOL", "", 0, 0)));
   }
+
+  @Test
+  void theMeltingPointAppOffersTheDrugPickerAndTakesSamples() {
+    assertEquals(List.of(ItemActions.GUESS), operations("MELTING_POINT_APP"));
+    assertTrue(ItemActions.isSample(new ItemState("watch_glass-1", "WATCH_GLASS", "", 0, 0)));
+    assertFalse(ItemActions.isSample(new ItemState("scale-1", "SCALE", "", 0, 0)));
+  }
 }

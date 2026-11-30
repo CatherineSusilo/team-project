@@ -2,6 +2,7 @@ package app;
 
 import adapter.controller.AnswerCheckpointController;
 import adapter.controller.CheckQuizController;
+import adapter.controller.GuessUnknownController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
@@ -19,6 +20,7 @@ import adapter.controller.WaitController;
 import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
 import adapter.presenter.LoadDashboardPresenter;
+import adapter.presenter.GuessUnknownPresenter;
 import adapter.presenter.MoveItemPresenter;
 import adapter.presenter.TransferContentsPresenter;
 import adapter.presenter.UseItemPresenter;
@@ -58,6 +60,7 @@ import usecase.LabStateMapper;
 import usecase.answercheckpoint.AnswerCheckpointInteractor;
 import usecase.checkquiz.CheckQuizInteractor;
 import usecase.loaddashboard.LoadDashboardInteractor;
+import usecase.guessunknown.GuessUnknownInteractor;
 import usecase.moveitem.MoveItemInteractor;
 import usecase.transfercontents.TransferContentsInteractor;
 import usecase.useitem.UseItemInteractor;
@@ -129,6 +132,8 @@ public class LabApp {
         new UseItemInteractor(dataAccess, new UseItemPresenter(labViewModel)));
     WaitController waitController = new WaitController(
         new WaitInteractor(dataAccess, new WaitPresenter(labViewModel)));
+    GuessUnknownController guessUnknownController = new GuessUnknownController(
+        new GuessUnknownInteractor(dataAccess, new GuessUnknownPresenter(labViewModel)));
     UndoController undoController = new UndoController(
         new UndoInteractor(dataAccess, new UndoPresenter(labViewModel)));
     ResetModuleController resetModuleController = new ResetModuleController(
@@ -165,6 +170,7 @@ public class LabApp {
       labView.setTransferContents(transferContentsController);
       labView.setUseItem(useItemController);
       labView.setWait(waitController);
+      labView.setGuessUnknown(guessUnknownController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
             frame.setContentPane(page);
