@@ -955,6 +955,28 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void b5KeepsTheEmptyGlassMassIfTheSolidIsScrapedOnBeforeNext() {
+    Lab lab = atB5();
+    dryIt(lab);
+    weighTheWatchGlass(lab);                                     // B5 done, Next not pressed
+    scrape(lab);                                                 // onto the glass on the scale
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void b6KeepsTheFinalMassOnceDone() {
+    Lab lab = atB6();
+    scrape(lab);
+    weighTheWatchGlass(lab);
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    scale.remove();
+    LabItem beaker = take(lab, "beaker");                        // 30 g, out of B6's range
+    scale.place(beaker.getId());
+    lab.record(Action.move(beaker.getId(), "scale-1"));
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
   void scrapingTheSolidBelongsToB6() {
     LabStep b6 = Lab3Definition.steps().get(B6);
     assertTrue(b6.expects(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1",

@@ -26,9 +26,6 @@ import usecase.LabStateMapper;
  * lab manual (e.g. HCl into the ether cylinder) is rejected and nothing changes.
  */
 public class TransferContentsInteractor implements TransferContentsInputBoundary {
-  // The water an undried solid carries onto the watch glass, in mL (one drop).
-  private static final double WET_SOLID_WATER_ML = StockBottle.DROP_ML;
-
   private final LabDataAccessInterface dataAccess;
   private final TransferContentsOutputBoundary presenter;
   private final ChemistryEngine chemistry;
@@ -257,7 +254,8 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
         null, ""));
   }
 
-  // B6: all the solid comes off the funnel at once, whatever amount was asked for.
+  // B6: all the solid comes off the funnel at once, whatever amount was asked for. Only after
+  // B5: an empty funnel can't dry, and the recovery needs the empty glass's mass.
   private void scrape(Lab lab, Bench bench, TransferContentsInputData in, Mixture glass) {
     if (typeOf(bench, in.getTargetId()) != ItemType.WATCH_GLASS) {
       presenter.prepareFailView("Scrape the solid onto the watch glass.");
@@ -268,12 +266,17 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       presenter.prepareFailView("There's no solid on the funnel.");
       return;
     }
+    if (!funnel.isDry()) {
+      presenter.prepareFailView("Dry the solid first.");
+      return;
+    }
+    if (lab.getRecord().getWatchGlassMassG() <= 0) {
+      presenter.prepareFailView("Weigh the empty watch glass first.");
+      return;
+    }
     dataAccess.pushSnapshot();
     final double grams = drug(funnel.getMixture());
     glass.pour(funnel.getMixture());                 // leaves the funnel empty
-    if (!funnel.isDry()) {
-      glass.add(Substances.WATER, WET_SOLID_WATER_ML);
-    }
     finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), grams,
         null, ""));
   }
