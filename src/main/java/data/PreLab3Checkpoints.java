@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The checkpoint questions for Pre-lab 3: Extraction Lab, one after each procedure step, in
- * the order of the UML's LabSteps (step index 0 to 7).
+ * The checkpoint questions for Pre-lab 3: Extraction Lab. Each one follows a lab-manual step and
+ * is keyed by that step's index in {@code Lab3Definition.steps()} (A1 to A9 are 0 to 8, B1 to B8
+ * are 9 to 16). Steps with no checkpoint continue straight to the next step.
  */
 public final class PreLab3Checkpoints {
 
@@ -24,7 +25,7 @@ public final class PreLab3Checkpoints {
     // TODO: check the wording against the lab manual, e.g. why vanillin stays in the ether
     //  layer with 3 M NaOH.
     return List.of(
-        new Checkpoint(0, "Weigh the sample",
+        new Checkpoint(3, "Weigh the sample",
             new QuizQuestion(
                 "You just weighed your unknown sample (about 0.200 g). Why record its exact "
                     + "mass before doing anything else?",
@@ -39,7 +40,7 @@ public final class PreLab3Checkpoints {
                     + "without the starting mass you can't say how much product you kept."),
             "Write the starting mass in your notebook now: it is the denominator of percent "
                 + "recovery."),
-        new Checkpoint(1, "Add the solvents",
+        new Checkpoint(4, "Add the solvents",
             new QuizQuestion(
                 "You added diethyl ether and water to the solid and two layers formed. "
                     + "Why, and which layer is on top?",
@@ -54,7 +55,7 @@ public final class PreLab3Checkpoints {
                     + "as two layers. Ether's density (about 0.71 g/mL) is lower than "
                     + "water's (1.00 g/mL), so the ether layer is on top."),
             "Ether = organic layer, on top. Water = aqueous layer, on the bottom."),
-        new Checkpoint(2, "Add the base",
+        new Checkpoint(5, "Add the base",
             new QuizQuestion(
                 "You just added 10 drops of 3 M NaOH. What does the NaOH do to the carboxylic "
                     + "acid drug (RCOOH)?",
@@ -71,7 +72,7 @@ public final class PreLab3Checkpoints {
                     + "ionic salt, so it is soluble in water instead of ether."),
             "RCOOH + NaOH gives RCOONa + H₂O. The ionic salt is what moves into the water "
                 + "layer."),
-        new Checkpoint(3, "Mix",
+        new Checkpoint(6, "Mix",
             new QuizQuestion(
                 "You mixed the two layers about 30 times. Why? Tick all that apply.",
                 Type.MULTIPLE,
@@ -87,7 +88,7 @@ public final class PreLab3Checkpoints {
                     + "separate afterwards, and no new compound is made from vanillin."),
             "Mixing doesn't change the chemistry. It speeds up how fast the acid reaches the "
                 + "base."),
-        new Checkpoint(4, "Separate the layers",
+        new Checkpoint(7, "Separate the layers",
             new QuizQuestion(
                 "After mixing and letting the layers settle, where do the drug and the "
                     + "vanillin end up?",
@@ -103,7 +104,7 @@ public final class PreLab3Checkpoints {
                 "The ionic sodium carboxylate is soluble in water (bottom). Vanillin is "
                     + "left behind in the diethyl ether (top)."),
             "Keep the aqueous layer: the drug is in there as a salt. Don't throw it away."),
-        new Checkpoint(5, "Precipitate the product",
+        new Checkpoint(10, "Precipitate the product",
             new QuizQuestion(
                 "You added HCl to the aqueous layer and chilled it on ice. Why does a solid "
                     + "appear? Tick all that apply.",
@@ -118,7 +119,7 @@ public final class PreLab3Checkpoints {
                     + "carboxylic acid + NaCl. The neutral acid can't dissolve in water the way "
                     + "the salt did, and cooling lowers its solubility further."),
             "Acid undoes the salt: neutral drug comes out of the water as a solid."),
-        new Checkpoint(6, "Vacuum filter",
+        new Checkpoint(11, "Vacuum filter",
             new QuizQuestion(
                 "You rinse the crystals in the Buchner funnel with only two small 1 mL "
                     + "portions of water. Why so little?",
@@ -134,7 +135,7 @@ public final class PreLab3Checkpoints {
                     + "rinses remove the NaCl and leftover HCl while keeping losses, and so "
                     + "your percent recovery, as high as possible."),
             "Rinse small: wash off impurities without washing away product."),
-        new Checkpoint(7, "Take the melting point",
+        new Checkpoint(15, "Take the melting point",
             new QuizQuestion(
                 "Your solid melts at 133 to 135 °C over a narrow range. Aspirin melts at about "
                     + "136 °C and mefenamic acid at about 230 °C. What is the best conclusion?",

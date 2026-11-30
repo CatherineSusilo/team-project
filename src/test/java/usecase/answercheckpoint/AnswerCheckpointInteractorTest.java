@@ -28,7 +28,7 @@ class AnswerCheckpointInteractorTest {
   @Test
   void correctAnswerRevealsExplanationAndTakeaway() {
     // Step 0's right answer is the first choice.
-    interactor.execute(new AnswerCheckpointInputData(0, Set.of(0)));
+    interactor.execute(new AnswerCheckpointInputData(3, Set.of(0)));
     assertTrue(output.isCorrect());
     assertFalse(output.getExplanation().isEmpty());
     assertFalse(output.getTakeaway().isEmpty());
@@ -36,7 +36,7 @@ class AnswerCheckpointInteractorTest {
 
   @Test
   void wrongAnswerHidesTheSolution() {
-    interactor.execute(new AnswerCheckpointInputData(0, Set.of(1)));
+    interactor.execute(new AnswerCheckpointInputData(3, Set.of(1)));
     assertFalse(output.isCorrect());
     assertEquals("", output.getExplanation());
     assertEquals("", output.getTakeaway());
@@ -44,18 +44,18 @@ class AnswerCheckpointInteractorTest {
 
   @Test
   void tickAllNeedsEveryCorrectChoiceAndNothingElse() {
-    // Step 3 asks to tick all: choices 0 and 1 are right.
-    interactor.execute(new AnswerCheckpointInputData(3, Set.of(0)));
+    // Step 6 (A7 Mix) asks to tick all: choices 0 and 1 are right.
+    interactor.execute(new AnswerCheckpointInputData(6, Set.of(0)));
     assertFalse(output.isCorrect());
-    interactor.execute(new AnswerCheckpointInputData(3, Set.of(0, 1, 2)));
+    interactor.execute(new AnswerCheckpointInputData(6, Set.of(0, 1, 2)));
     assertFalse(output.isCorrect());
-    interactor.execute(new AnswerCheckpointInputData(3, Set.of(0, 1)));
+    interactor.execute(new AnswerCheckpointInputData(6, Set.of(0, 1)));
     assertTrue(output.isCorrect());
   }
 
   @Test
   void emptyAnswerFails() {
-    interactor.execute(new AnswerCheckpointInputData(0, Set.of()));
+    interactor.execute(new AnswerCheckpointInputData(3, Set.of()));
     assertEquals("Pick an answer first.", error);
     assertNull(output);
   }

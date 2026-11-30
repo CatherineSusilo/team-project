@@ -38,7 +38,7 @@ class CheckpointViewTest {
     CheckpointViewModel viewModel = new CheckpointViewModel();
     CheckpointView view = viewFor(viewModel);
     boolean[] continued = {false};
-    view.open(0, () -> continued[0] = true);
+    view.open(3, () -> continued[0] = true);
 
     AbstractButton next = button(view, "I understand, continue →");
     assertFalse(next.isEnabled(), "locked before answering");
@@ -60,7 +60,7 @@ class CheckpointViewTest {
   void checkingWithNothingSelectedShowsAMessageAndStaysLocked() {
     CheckpointViewModel viewModel = new CheckpointViewModel();
     CheckpointView view = viewFor(viewModel);
-    view.open(0, () -> { });
+    view.open(3, () -> { });
     button(view, "Check Answer").doClick();
     assertEquals("Pick an answer first.", viewModel.getMessage());
     assertFalse(button(view, "I understand, continue →").isEnabled());
@@ -70,12 +70,12 @@ class CheckpointViewTest {
   void openingAnotherStepReplacesTheQuestionAndRelocksContinue() {
     CheckpointViewModel viewModel = new CheckpointViewModel();
     CheckpointView view = viewFor(viewModel);
-    view.open(0, () -> { });
+    view.open(3, () -> { });
     shown(view, viewModel, 0).setSelected(true);
     button(view, "Check Answer").doClick();
     assertTrue(button(view, "I understand, continue →").isEnabled());
 
-    view.open(1, () -> { });
+    view.open(4, () -> { });
     assertFalse(button(view, "I understand, continue →").isEnabled());
     assertTrue(button(view, "Check Answer").isEnabled());
   }
@@ -96,7 +96,7 @@ class CheckpointViewTest {
     CheckpointView view = viewFor(viewModel);
     view.open(99, () -> { });
     boolean[] continued = {false};
-    view.open(0, () -> continued[0] = true);
+    view.open(3, () -> continued[0] = true);
     assertFalse(viewModel.hasNoCheckpoint());
     assertFalse(continued[0]);
     assertFalse(button(view, "I understand, continue →").isEnabled());
@@ -109,7 +109,7 @@ class CheckpointViewTest {
     for (int attempt = 0; attempt < 60 && !allTrue(seen); attempt++) {
       CheckpointViewModel viewModel = new CheckpointViewModel();
       CheckpointView view = viewFor(viewModel);
-      view.open(0, () -> { });
+      view.open(3, () -> { });
       int position = viewModel.shownPositionOf(0);
       seen[position] = true;
       choices(view).get(position).setSelected(true);
@@ -124,7 +124,7 @@ class CheckpointViewTest {
   void aWrongAnswerIsRejectedInEveryShownPosition() {
     CheckpointViewModel viewModel = new CheckpointViewModel();
     CheckpointView view = viewFor(viewModel);
-    view.open(0, () -> { });
+    view.open(3, () -> { });
     int rightPosition = viewModel.shownPositionOf(0);
     // Every other position is wrong, however the choices were shuffled.
     for (int position = 0; position < 4; position++) {

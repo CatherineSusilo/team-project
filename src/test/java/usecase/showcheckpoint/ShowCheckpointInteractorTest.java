@@ -34,8 +34,8 @@ class ShowCheckpointInteractorTest {
 
   @Test
   void showsTheQuestionForAStep() {
-    interactor.execute(new ShowCheckpointInputData(0));
-    assertEquals(0, output.getStepIndex());
+    interactor.execute(new ShowCheckpointInputData(3));
+    assertEquals(3, output.getStepIndex());
     assertEquals("Weigh the sample", output.getStepTitle());
     assertEquals(4, output.getChoices().size());
     assertFalse(output.isMultipleChoice());
@@ -43,14 +43,14 @@ class ShowCheckpointInteractorTest {
 
   @Test
   void tickAllQuestionsAreMarkedMultipleChoice() {
-    interactor.execute(new ShowCheckpointInputData(3));
+    interactor.execute(new ShowCheckpointInputData(6));
     assertTrue(output.isMultipleChoice());
   }
 
   @Test
   void choiceOrderMapsEveryShownChoiceBackToItsOriginal() {
-    interactor.execute(new ShowCheckpointInputData(0));
-    List<String> original = dataAccess.getCheckpoint(0).orElseThrow().getQuestion().getChoices();
+    interactor.execute(new ShowCheckpointInputData(3));
+    List<String> original = dataAccess.getCheckpoint(3).orElseThrow().getQuestion().getChoices();
     List<Integer> order = output.getChoiceOrder();
     assertEquals(new HashSet<>(List.of(0, 1, 2, 3)), new HashSet<>(order),
         "every choice appears exactly once");
@@ -66,7 +66,7 @@ class ShowCheckpointInteractorTest {
         new RandomChoiceOrderer(new Random(1)));
     List<List<Integer>> orders = new ArrayList<>();
     for (int i = 0; i < 20; i++) {
-      seeded.execute(new ShowCheckpointInputData(0));
+      seeded.execute(new ShowCheckpointInputData(3));
       orders.add(output.getChoiceOrder());
     }
     assertTrue(new HashSet<>(orders).size() > 1, "not the same order every time");
@@ -77,19 +77,19 @@ class ShowCheckpointInteractorTest {
   @Test
   void sameSeedGivesTheSameOrder() {
     new ShowCheckpointInteractor(dataAccess, presenter,
-        new RandomChoiceOrderer(new Random(7))).execute(new ShowCheckpointInputData(0));
+        new RandomChoiceOrderer(new Random(7))).execute(new ShowCheckpointInputData(3));
     List<Integer> first = output.getChoiceOrder();
     new ShowCheckpointInteractor(dataAccess, presenter,
-        new RandomChoiceOrderer(new Random(7))).execute(new ShowCheckpointInputData(0));
+        new RandomChoiceOrderer(new Random(7))).execute(new ShowCheckpointInputData(3));
     assertEquals(first, output.getChoiceOrder());
   }
 
   @Test
   void anInOrderOrdererLeavesTheChoicesAsTheyAre() {
     new ShowCheckpointInteractor(dataAccess, presenter, ChoiceOrderer.IN_ORDER)
-        .execute(new ShowCheckpointInputData(0));
+        .execute(new ShowCheckpointInputData(3));
     assertEquals(List.of(0, 1, 2, 3), output.getChoiceOrder());
-    assertEquals(dataAccess.getCheckpoint(0).orElseThrow().getQuestion().getChoices(),
+    assertEquals(dataAccess.getCheckpoint(3).orElseThrow().getQuestion().getChoices(),
         output.getChoices());
   }
 

@@ -5,6 +5,7 @@ import adapter.controller.NavigateStepController;
 import adapter.controller.SpawnItemController;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.beans.PropertyChangeEvent;
@@ -12,12 +13,17 @@ import java.beans.PropertyChangeListener;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 
 /**
  * The lab screen: the Lab Manual on the left with Exit and Continue under it, and the fume hood
  * in the middle with the equipment tray along its counter. The notebook sits beside it, added by
  * whoever shows this screen. It redraws everything from the view model.
+ *
+ * <p>Continue does not go straight to the next step: it first asks the step's checkpoint question
+ * (if it has one), shown in place of the fume hood, and only moves on once it is answered
+ * correctly.
  */
 public class LabView extends JPanel implements PropertyChangeListener {
 
@@ -26,6 +32,10 @@ public class LabView extends JPanel implements PropertyChangeListener {
   private final BenchPanel bench;
   private final EquipmentPanel tray;
   private final NavBar nav;
+  private final CheckpointView checkpoint;
+  private final CardLayout cards = new CardLayout();
+  private final JPanel middle = new JPanel(cards);
+  private boolean checkpointShowing;
   private Runnable onExit = () -> { };
   private Runnable onUndo = () -> { };
 
@@ -39,15 +49,38 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public LabView(LabViewModel viewModel, NavigateStepController navigateStep,
       SpawnItemController spawnItem, MoveItemController moveItem) {
+    this(viewModel, navigateStep, spawnItem, moveItem, null);
+  }
+
+  /**
+   * Builds the lab screen with checkpoint questions between steps.
+   *
+   * @param viewModel what the screen shows
+   * @param navigateStep moves between steps
+   * @param spawnItem puts a tray item on the bench
+   * @param moveItem moves an item on the bench
+   * @param checkpoint asks the question that follows a step, or null to move on without one
+   */
+  public LabView(LabViewModel viewModel, NavigateStepController navigateStep,
+      SpawnItemController spawnItem, MoveItemController moveItem, CheckpointView checkpoint) {
     super(new BorderLayout());
     this.viewModel = viewModel;
+    this.checkpoint = checkpoint;
     DragDropManager manager = new DragDropManager(spawnItem, moveItem);
     this.bench = new BenchPanel(manager);
     manager.attach(bench);
     this.tray = new EquipmentPanel(manager);
-    this.nav = new NavBar(() -> navigateStep.execute(false), () -> navigateStep.execute(true),
-        () -> onExit.run());
-    nav.getUndoButton().addActionListener(event -> onUndo.run());
+    this.nav = new NavBar(() -> {
+      leaveCheckpoint();
+      navigateStep.execute(false);
+    }, () -> next(navigateStep), () -> {
+      leaveCheckpoint();
+      onExit.run();
+    });
+    nav.getUndoButton().addActionListener(event -> {
+      leaveCheckpoint();
+      onUndo.run();
+    });
 
     JPanel manual = new JPanel(new BorderLayout());
     manual.setBackground(new Color(0xFBFBFB));
@@ -65,8 +98,14 @@ public class LabView extends JPanel implements PropertyChangeListener {
     hood.add(bench, BorderLayout.CENTER);
     hood.add(tray, BorderLayout.SOUTH);
 
+    middle.add(hood, "hood");
+    if (checkpoint != null) {
+      JScrollPane scroll = new JScrollPane(checkpoint);
+      scroll.setBorder(BorderFactory.createEmptyBorder());
+      middle.add(scroll, "checkpoint");
+    }
     add(manual, BorderLayout.WEST);
-    add(hood, BorderLayout.CENTER);
+    add(middle, BorderLayout.CENTER);
     viewModel.addPropertyChangeListener(this);
     redraw();
   }
@@ -87,6 +126,48 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public void setOnUndo(Runnable action) {
     this.onUndo = action;
+  }
+
+  /**
+   * Continue: asks the checkpoint question for the step just finished, then moves on. A step with
+   * no checkpoint moves on at once. Ignored while a question is already showing.
+   */
+  private void next(NavigateStepController navigateStep) {
+    if (checkpoint == null) {
+      navigateStep.execute(true);
+      return;
+    }
+    if (checkpointShowing) {
+      return;
+    }
+    // Show the question first: a step with no checkpoint runs the callback straight away, which
+    // flips back to the fume hood before the student sees anything.
+    showMiddle(true);
+    checkpoint.open(viewModel.getStepIndex(), () -> {
+      showMiddle(false);
+      navigateStep.execute(true);
+    });
+  }
+
+  /** Puts the fume hood back if a checkpoint question is showing (Previous step, Undo). */
+  private void leaveCheckpoint() {
+    if (checkpointShowing) {
+      showMiddle(false);
+    }
+  }
+
+  private void showMiddle(boolean showCheckpoint) {
+    checkpointShowing = showCheckpoint;
+    cards.show(middle, showCheckpoint ? "checkpoint" : "hood");
+  }
+
+  /**
+   * Whether a checkpoint question is on screen instead of the fume hood.
+   *
+   * @return true while the student is answering a checkpoint
+   */
+  boolean isCheckpointShowing() {
+    return checkpointShowing;
   }
 
   @Override

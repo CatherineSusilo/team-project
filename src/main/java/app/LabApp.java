@@ -1,5 +1,6 @@
 package app;
 
+import adapter.controller.AnswerCheckpointController;
 import adapter.controller.CheckQuizController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.MoveItemController;
@@ -8,9 +9,11 @@ import adapter.controller.ResetModuleController;
 import adapter.controller.SaveNotebookController;
 import adapter.controller.SaveQuizController;
 import adapter.controller.SearchCompoundController;
+import adapter.controller.ShowCheckpointController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.SubmitQuizController;
 import adapter.controller.UndoController;
+import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
 import adapter.presenter.LoadDashboardPresenter;
 import adapter.presenter.MoveItemPresenter;
@@ -19,9 +22,11 @@ import adapter.presenter.ResetModulePresenter;
 import adapter.presenter.SaveNotebookPresenter;
 import adapter.presenter.SaveQuizPresenter;
 import adapter.presenter.SearchCompoundPresenter;
+import adapter.presenter.ShowCheckpointPresenter;
 import adapter.presenter.SpawnItemPresenter;
 import adapter.presenter.SubmitQuizPresenter;
 import adapter.presenter.UndoPresenter;
+import adapter.viewmodel.CheckpointViewModel;
 import adapter.viewmodel.CompoundViewModel;
 import adapter.viewmodel.DashboardViewModel;
 import adapter.viewmodel.LabViewModel;
@@ -41,6 +46,7 @@ import java.util.Random;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import usecase.LabStateMapper;
+import usecase.answercheckpoint.AnswerCheckpointInteractor;
 import usecase.checkquiz.CheckQuizInteractor;
 import usecase.loaddashboard.LoadDashboardInteractor;
 import usecase.moveitem.MoveItemInteractor;
@@ -49,9 +55,11 @@ import usecase.resetmodule.ResetModuleInteractor;
 import usecase.savenotebook.SaveNotebookInteractor;
 import usecase.savequiz.SaveQuizInteractor;
 import usecase.searchcompound.SearchCompoundInteractor;
+import usecase.showcheckpoint.ShowCheckpointInteractor;
 import usecase.spawnitem.SpawnItemInteractor;
 import usecase.submitquiz.SubmitQuizInteractor;
 import usecase.undo.UndoInteractor;
+import view.CheckpointView;
 import view.CompoundSearchView;
 import view.DashboardView;
 import view.LabView;
@@ -108,6 +116,14 @@ public class LabApp {
         new ResetModuleInteractor(dataAccess,
             new ResetModulePresenter(labViewModel, dashboardViewModel)));
 
+    CheckpointViewModel checkpointViewModel = new CheckpointViewModel();
+    ShowCheckpointController showCheckpointController = new ShowCheckpointController(
+        new ShowCheckpointInteractor(dataAccess, new ShowCheckpointPresenter(checkpointViewModel),
+            new RandomChoiceOrderer(new Random())));
+    AnswerCheckpointController answerCheckpointController = new AnswerCheckpointController(
+        new AnswerCheckpointInteractor(dataAccess,
+            new AnswerCheckpointPresenter(checkpointViewModel)));
+
     SwingUtilities.invokeLater(() -> {
       Theme.installDefaultFonts();
       JFrame frame = new JFrame("CHM136 Virtual Lab");
@@ -122,8 +138,10 @@ public class LabApp {
           submitQuizController, saveQuizController);
       CompoundSearchView compoundSearchView =
           new CompoundSearchView(compoundViewModel, searchCompoundController);
+      CheckpointView checkpointView = new CheckpointView(checkpointViewModel,
+          showCheckpointController, answerCheckpointController);
       LabView labView = new LabView(labViewModel, navigateStepController, spawnItemController,
-          moveItemController);
+          moveItemController, checkpointView);
       labView.setOnUndo(undoController::execute);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
