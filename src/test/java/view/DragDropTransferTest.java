@@ -12,7 +12,10 @@ import data.Lab3Definition;
 import entity.AcidBaseRule;
 import entity.ApiType;
 import entity.Bench;
+import entity.BuchnerFunnel;
 import entity.ChemistryEngine;
+import entity.ClampStand;
+import entity.FiltrationFlask;
 import entity.ItemType;
 import entity.Lab;
 import entity.StockBottle;
@@ -127,5 +130,28 @@ class DragDropTransferTest {
     assertEquals(3, dropClicks);
     assertTrue(viewModel.getItems().stream().anyMatch(i -> i.getId().equals("conical-1")
         && !i.getLayerVolumes().isEmpty()));
+  }
+
+  @Test
+  void droppingTheFunnelOnTheWatchGlassScrapesTheSolidOff() {
+    ClampStand stand = new ClampStand("stand-1", new Vec2(600, 100));
+    FiltrationFlask flask = new FiltrationFlask("flask-1", new Vec2(600, 100), 250, 150);
+    BuchnerFunnel funnel = new BuchnerFunnel("funnel-1", new Vec2(600, 100), 10, 60);
+    Vessel glass = new Vessel("glass-1", ItemType.WATCH_GLASS, new Vec2(400, 400), 10, 20);
+    lab.getBench().addItem(stand, new Vec2(600, 100));
+    lab.getBench().addItem(flask, new Vec2(600, 100));
+    lab.getBench().addItem(funnel, new Vec2(600, 100));
+    lab.getBench().addItem(glass, new Vec2(400, 400));
+    stand.clamp(flask);
+    flask.placeFunnel("funnel-1");
+    funnel.getMixture().add(Substances.ASPIRIN, 0.150);
+    funnel.advance(BuchnerFunnel.DRY_MINUTES, flask, true);   // B5: dried under vacuum
+    lab.getRecord().setWatchGlassMassG(20.0);                 // B5: empty glass weighed
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+
+    manager.itemMoved("funnel-1", 400, 400);   // a plain move would hit the null MoveItem
+    assertEquals(0.150, glass.getMixture().amountOf(Substances.ASPIRIN), 1e-9);
+    assertTrue(funnel.getMixture().getLayers().isEmpty());
   }
 }

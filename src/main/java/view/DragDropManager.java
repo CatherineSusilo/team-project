@@ -202,6 +202,11 @@ class DragDropManager {
     if (transfer == null) {
       return false;
     }
+    if ("BUCHNER_FUNNEL".equals(source.getType()) && "WATCH_GLASS".equals(target.getType())) {
+      // B6: the spatula scrapes all the solid off, so any amount above 0 does
+      send(sourceId, targetId, 1, "GRAMS");
+      return true;
+    }
     TransferRouter.Kind kind = TransferRouter.kindFor(source, target);
     switch (kind) {
       case SOLVENT:
