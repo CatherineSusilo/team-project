@@ -196,6 +196,43 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void a4ScoopingMoreAfterItIsDoneIsFlagged() {
+    Lab lab = at(A4);
+    take(lab, "unknown_vial");                                   // unknown_vial-1
+    Scale scale = (Scale) take(lab, "scale");
+    Vessel beaker = (Vessel) take(lab, "beaker");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    beaker.hold(conical.getId());
+    scale.place(beaker.getId());
+    scale.tare(lab.getBench());
+    scoop(lab, conical, 0.200);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    lab.getUnknown().addTo(conical.getMixture(), 0.100);         // one scoop too many
+    Action more = new Action(ActionKind.MOVE_LIQUID, "unknown_vial-1", conical.getId(), 0.100,
+        null, "");
+    assertEquals("Too much: 0.300 g", new AmountRule().check(lab, more));   // so it's undone
+  }
+
+  @Test
+  void a4ScoopingTheRightAmountIsNotFlagged() {
+    Lab lab = at(A4);
+    take(lab, "unknown_vial");
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    lab.getUnknown().addTo(conical.getMixture(), 0.200);
+    assertNull(new AmountRule().check(lab, new Action(ActionKind.MOVE_LIQUID,
+        "unknown_vial-1", conical.getId(), 0.200, null, "")));
+  }
+
+  @Test
+  void a4DoesNotMeasureLiquidAgainstTheUnknownsGrams() {
+    Lab lab = at(A4);
+    Vessel conical = (Vessel) take(lab, "conical_tube");
+    conical.getMixture().add(Substances.WATER, 2);               // 2 mL isn't 2 g of unknown
+    assertNull(new AmountRule().check(lab, new Action(ActionKind.MOVE_LIQUID, "pipette-1",
+        conical.getId(), 2, null, "")));
+  }
+
+  @Test
   void a4WithoutTaringIsNotDone() {
     Lab lab = at(A4);
     Scale scale = (Scale) take(lab, "scale");
@@ -901,6 +938,86 @@ class Lab3DefinitionTest {
     assertEquals(0, lab.currentStep().waitMinutes(lab));
     ((VacuumTap) lab.getBench().getItem("vacuum_tap-1")).setOn(true);
     assertEquals(10, lab.currentStep().waitMinutes(lab));
+  }
+
+  // ----- B6: the solid onto the watch glass, then weighed -----
+
+  private static final int B6 = 14;
+
+  /** B5's bench with B5 done: the solid dried on the funnel and the empty glass weighed. */
+  private static Lab atB6() {
+    Lab lab = atB5();
+    Lab b6 = new Lab(List.of(Lab3Definition.steps().get(B6)), lab.getBench(), lab.getUnknown());
+    b6.getRecord().setWatchGlassMassG(20.0);
+    return b6;
+  }
+
+  /** The spatula: all the solid off the funnel onto the glass (what TransferContents does). */
+  private static void scrape(Lab lab) {
+    Vessel glass = (Vessel) lab.getBench().getItem("watch_glass-1");
+    glass.getMixture().pour(((Vessel) lab.getBench().getItem("funnel-1")).getMixture());
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1", 0.150, null, ""));
+  }
+
+  @Test
+  void b6IsNotDoneWhenOnlyTheEmptyGlassIsWeighedAgain() {
+    Lab lab = atB6();
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b6IsNotDoneBeforeTheGlassIsWeighed() {
+    Lab lab = atB6();
+    scrape(lab);
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void b6IsDoneOnceTheSolidIsOnTheGlassAndWeighed() {
+    Lab lab = atB6();
+    scrape(lab);
+    weighTheWatchGlass(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
+  void b6ScrapingOntoTheGlassOnTheScaleCounts() {
+    Lab lab = atB6();
+    weighTheWatchGlass(lab);                                     // the glass is already on it
+    scrape(lab);
+    assertEquals(StepStatus.COMPLETE, lab.status());
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
+  void b5KeepsTheEmptyGlassMassIfTheSolidIsScrapedOnBeforeNext() {
+    Lab lab = atB5();
+    dryIt(lab);
+    weighTheWatchGlass(lab);                                     // B5 done, Next not pressed
+    scrape(lab);                                                 // onto the glass on the scale
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void b6KeepsTheFinalMassOnceDone() {
+    Lab lab = atB6();
+    scrape(lab);
+    weighTheWatchGlass(lab);
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    scale.remove();
+    LabItem beaker = take(lab, "beaker");                        // 30 g, out of B6's range
+    scale.place(beaker.getId());
+    lab.record(Action.move(beaker.getId(), "scale-1"));
+    assertEquals(20.150, lab.getRecord().getFinalMassG(), 1e-9);
+  }
+
+  @Test
+  void scrapingTheSolidBelongsToB6() {
+    LabStep b6 = Lab3Definition.steps().get(B6);
+    assertTrue(b6.expects(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1",
+        0.150, null, "")));
   }
 }
 

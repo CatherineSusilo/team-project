@@ -148,6 +148,20 @@ class LabViewCheckpointTest {
     });
   }
 
+  @Test
+  void exitingTheModuleLeavesTheQuestion() throws Exception {
+    onEdt(() -> {
+      LabView view = buildAt(3);
+      int[] exits = {0};
+      view.setOnExit(() -> exits[0]++);
+      nav(view).getNextButton().doClick();
+      assertTrue(view.isCheckpointShowing());
+      nav(view).getExitButton().doClick();
+      assertFalse(view.isCheckpointShowing());
+      assertEquals(1, exits[0]);
+    });
+  }
+
   private static AbstractButton find(List<AbstractButton> buttons, String text) {
     return buttons.stream().filter(button -> button.getText().equals(text)).findFirst()
         .orElseThrow(() -> new AssertionError("No button " + text));
