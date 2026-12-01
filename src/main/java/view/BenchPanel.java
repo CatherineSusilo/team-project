@@ -46,7 +46,18 @@ class BenchPanel extends JPanel {
     MouseAdapter mouse = new MouseAdapter() {
       @Override
       public void mousePressed(MouseEvent event) {
+        if (event.isPopupTrigger() || event.isControlDown()) {
+          showMenu(event);
+          return;
+        }
         grab(event.getPoint());
+      }
+
+      @Override
+      public void mouseClicked(MouseEvent event) {
+        if (event.getClickCount() == 2) {
+          showMenu(event);
+        }
       }
 
       @Override
@@ -59,6 +70,10 @@ class BenchPanel extends JPanel {
 
       @Override
       public void mouseReleased(MouseEvent event) {
+        if (event.isPopupTrigger()) {
+          showMenu(event);
+          return;
+        }
         release();
       }
     };
@@ -133,6 +148,25 @@ class BenchPanel extends JPanel {
       }
     }
     return null;
+  }
+
+  // Right-click (or double-click) an item to see what can be done to it.
+  private void showMenu(MouseEvent event) {
+    String id = itemAt(event.getPoint());
+    if (id == null) {
+      return;
+    }
+    draggedId = null;
+    dragCentre = null;
+    javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+    for (ItemActions.Action action : ItemActions.forItem(stateOf(id))) {
+      javax.swing.JMenuItem entry = new javax.swing.JMenuItem(action.getText());
+      entry.addActionListener(click -> manager.useItem(id, action));
+      menu.add(entry);
+    }
+    if (menu.getComponentCount() > 0) {
+      menu.show(this, event.getX(), event.getY());
+    }
   }
 
   private void grab(Point point) {
@@ -225,6 +259,9 @@ class BenchPanel extends JPanel {
   /** A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". */
   private static void drawContents(Graphics2D g, ItemState item, int cx, int cy) {
     String text = TransferRouter.contentsOf(item);
+    if (!item.getDisplay().isEmpty()) {
+      text = item.getDisplay();
+    }
     if (text.isEmpty()) {
       return;
     }

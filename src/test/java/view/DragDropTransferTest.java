@@ -63,6 +63,11 @@ class DragDropTransferTest {
     }
 
     @Override
+    public String text(String title, String message) {
+      return "water";
+    }
+
+    @Override
     public void notice(String message) {
     }
   };

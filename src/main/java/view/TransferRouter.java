@@ -183,6 +183,9 @@ final class TransferRouter {
     if (item.hasSolid()) {
       text.append(text.length() > 0 ? ", solid" : "solid");
     }
+    if (item.isCovered()) {
+      text.append(text.length() > 0 ? ", covered" : "covered");
+    }
     return text.toString();
   }
 

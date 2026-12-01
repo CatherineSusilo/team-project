@@ -3,6 +3,7 @@ package view;
 import adapter.controller.MoveItemController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
+import adapter.controller.UseItemController;
 import adapter.viewmodel.ItemState;
 import java.awt.Component;
 import java.awt.Point;
@@ -25,6 +26,7 @@ class DragDropManager {
   private Supplier<String> instruction = () -> "";
   private Supplier<String> title = () -> "";
   private TransferPrompts prompts;
+  private UseItemController use;
 
   /**
    * Creates the manager.
@@ -63,6 +65,38 @@ class DragDropManager {
     this.instruction = instructionText;
     this.title = titleText;
     this.prompts = questions;
+  }
+
+  /**
+   * Turns on the right-click actions (label, cover, tare, stir, paper, vacuum).
+   *
+   * @param controller carries out an action on one item
+   * @param questions how the student is asked for a label
+   */
+  void enableUse(UseItemController controller, TransferPrompts questions) {
+    this.use = controller;
+    this.prompts = questions;
+  }
+
+  /**
+   * An entry of an item's right-click menu was chosen.
+   *
+   * @param itemId the item
+   * @param action what to do to it
+   */
+  void useItem(String itemId, ItemActions.Action action) {
+    if (use == null) {
+      return;
+    }
+    String text = "";
+    if (action.asksText()) {
+      String typed = prompts.text("Label", "What do you write on the label?");
+      if (typed == null || typed.isBlank()) {
+        return;
+      }
+      text = typed;
+    }
+    use.execute(itemId, action.getOperation(), text);
   }
 
   /**
@@ -115,7 +149,7 @@ class DragDropManager {
    * @param y where its centre now is, vertically
    */
   void itemMoved(String itemId, int x, int y) {
-    if (transfer != null && tryTransfer(itemId, new Point(x, y))) {
+    if (tryTransfer(itemId, new Point(x, y))) {
       return;
     }
     move.execute(itemId, x, y);
@@ -129,6 +163,13 @@ class DragDropManager {
     }
     ItemState source = bench.stateOf(sourceId);
     ItemState target = bench.stateOf(targetId);
+    if (use != null && ItemActions.isStirRod(source) && "TEST_TUBE".equals(target.getType())) {
+      use.execute(targetId, "STIR", "");
+      return true;
+    }
+    if (transfer == null) {
+      return false;
+    }
     TransferRouter.Kind kind = TransferRouter.kindFor(source, target);
     switch (kind) {
       case SOLVENT:

@@ -4,6 +4,7 @@ import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
+import adapter.controller.UseItemController;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -119,6 +120,15 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public void setOnExit(Runnable action) {
     this.onExit = action;
+  }
+
+  /**
+   * Turns on the right-click actions on the bench.
+   *
+   * @param controller carries out an action on one item
+   */
+  public void setUseItem(UseItemController controller) {
+    manager.enableUse(controller, new SwingTransferPrompts(() -> this));
   }
 
   /**

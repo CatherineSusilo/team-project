@@ -144,6 +144,11 @@ final class SwingTransferPrompts implements TransferPrompts {
   }
 
   @Override
+  public String text(String title, String message) {
+    return JOptionPane.showInputDialog(owner.get(), message, title, JOptionPane.PLAIN_MESSAGE);
+  }
+
+  @Override
   public void notice(String message) {
     JOptionPane.showMessageDialog(owner.get(), message, "Pipette",
         JOptionPane.INFORMATION_MESSAGE);
