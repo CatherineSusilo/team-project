@@ -19,6 +19,7 @@ import entity.Lab;
 import entity.MeltingPointApp;
 import entity.Mixture;
 import entity.Operation;
+import entity.Peak;
 import entity.Scale;
 import entity.Substances;
 import entity.UnknownSample;
@@ -538,5 +539,20 @@ class UseItemInteractorTest {
     assertEquals(0, bench.lab.getCurrentIndex());                 // nowhere to go after B8
     assertTrue(bench.lab.getCompletedSteps().isEmpty());          // the IR row stays at 0%
     assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void scanningAndLabellingEveryPeakCompletesB8() {
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    for (Peak peak : bench.lab.getRecord().getPeaks()) {
+      assertFalse(bench.lab.getCompletedSteps().contains(0));
+      interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK,
+          String.valueOf((int) peak.getWavenumber()), peak.getCorrectLabel()));
+    }
+    assertNull(error);
+    assertTrue(bench.lab.getCompletedSteps().contains(0));   // the IR row reads 100%
   }
 }

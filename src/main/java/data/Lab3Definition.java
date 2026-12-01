@@ -30,6 +30,7 @@ import entity.MultiPartStep;
 import entity.NewPipetteRule;
 import entity.Operation;
 import entity.OrderRule;
+import entity.Peak;
 import entity.Phase;
 import entity.PrecipitateStep;
 import entity.Range;
@@ -250,21 +251,19 @@ public final class Lab3Definition {
         List.of("melting_point_app"), false,
         lab -> lab.getRecord().getMeltingRange() != null && lab.getRecord().isGuessCorrect(),
         Lab3Definition::isStartAction));
-    steps.add(optionalStep(steps, "B8 IR spectrum (optional)",
-        "Scan the sample and label every peak, or skip this step.",
-        List.of("ir_spectrometer"), List.of("ir_spectrometer")));
+    // B8 (optional): the dried solid scanned (SCAN), then every peak given its right label
+    // (LABEL_PEAK); a wrong label is refused, so only right ones are recorded
+    steps.add(new CheckStep(steps.size(), "B8 IR spectrum (optional)",
+        "Scan your dried solid and label every peak, or skip this step.",
+        "Put some of your solid in the IR spectrometer, press Scan, then label each peak.",
+        List.of("ir_spectrometer"), true,
+        Lab3Definition::peaksLabelled, Lab3Definition::isSetupAction));
     return steps;
   }
 
   private static LabStep step(List<LabStep> before, String title, String instruction,
       List<String> tray, List<String> needed) {
     return new CheckStep(before.size(), title, instruction, NEED_IT, tray, false,
-        hasOnBench(needed), Lab3Definition::isBenchAction);
-  }
-
-  private static LabStep optionalStep(List<LabStep> before, String title, String instruction,
-      List<String> tray, List<String> needed) {
-    return new CheckStep(before.size(), title, instruction, NEED_IT, tray, true,
         hasOnBench(needed), Lab3Definition::isBenchAction);
   }
 
@@ -402,6 +401,18 @@ public final class Lab3Definition {
   // action, so it isn't listed.
   private static boolean isStartAction(Action action) {
     return isBenchAction(action) || action.getOperation() == Operation.START;
+  }
+
+  // B8 Helper
+  // scanned, and every peak has its right label.
+  private static boolean peaksLabelled(Lab lab) {
+    List<Peak> peaks = lab.getRecord().getPeaks();
+    for (Peak peak : peaks) {
+      if (!peak.getCorrectLabel().equals(lab.getRecord().getPeakLabel(peak.getWavenumber()))) {
+        return false;
+      }
+    }
+    return !peaks.isEmpty();
   }
 
   /** True once the bench holds at least as many of each template as listed. */
