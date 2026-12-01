@@ -123,4 +123,22 @@ class LabViewTest {
       assertTrue(exited[0]);
     });
   }
+
+  @Test
+  void theManualShowsThePercentRecoveryOnceTheProductIsWeighed() throws Exception {
+    onEdt(() -> {
+      LabView view = build();
+      InstructionPanel panel = find(view, InstructionPanel.class);
+      assertEquals("", panel.getRecoveryText());          // nothing before B6
+
+      Lab lab = dataAccess.getLab();
+      lab.getRecord().setStartMassG(0.200);                 // A4
+      lab.getRecord().setWatchGlassMassG(20.000);           // B5
+      lab.getRecord().setFinalMassG(20.150);                // B6: 0.150 g of 0.200 g
+      viewModel.setState(LabStateMapper.from(lab));
+      viewModel.firePropertyChanged();
+
+      assertEquals("% recovery: 75.0%", panel.getRecoveryText());
+    });
+  }
 }
