@@ -11,6 +11,7 @@ import entity.LabItem;
 import entity.Scale;
 import entity.Vec2;
 import entity.Vessel;
+import java.io.UncheckedIOException;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateMapper;
 
@@ -52,8 +53,13 @@ public class MoveItemInteractor implements MoveItemInputBoundary {
     }
     updatePlacements(lab.getBench(), item);
     lab.record(Action.move(item.getId(), nearId));
-    dataAccess.saveLab(lab);
     presenter.prepareSuccessView(new MoveItemOutputData(LabStateMapper.from(lab)));
+    try {
+      dataAccess.saveLab(lab);
+    } catch (UncheckedIOException e) {
+      // the move already happened; only writing the save file failed, so don't redo it
+      presenter.prepareFailView("Done, but your progress couldn't be saved.");
+    }
   }
 
   // B2: a test tube or cylinder dropped on the ice bath is in it (and gets cold); dragging it out

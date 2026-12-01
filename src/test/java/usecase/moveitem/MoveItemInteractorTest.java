@@ -13,6 +13,8 @@ import entity.Scale;
 import entity.UnknownSample;
 import entity.Vec2;
 import entity.Vessel;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateData;
@@ -22,6 +24,7 @@ class MoveItemInteractorTest {
   private static final class FakeDataAccess implements LabDataAccessInterface {
     private final Lab lab = Lab3Definition.create(new UnknownSample('A', ApiType.ASPIRIN));
     private int saves;
+    private boolean failSaves;
 
     @Override
     public Lab getLab() {
@@ -31,6 +34,9 @@ class MoveItemInteractorTest {
     @Override
     public void saveLab(Lab saved) {
       saves++;
+      if (failSaves) {
+        throw new UncheckedIOException(new IOException("disk full"));
+      }
     }
 
     @Override
@@ -202,5 +208,18 @@ class MoveItemInteractorTest {
 
     mover.execute(new MoveItemInputData("test_tube-1", 400, 400));
     assertTrue(!bath.isImmersed("test_tube-1"));
+  }
+
+  @Test
+  void aFailedSaveStillShowsTheMoveWithAWarning() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    dataAccess.failSaves = true;
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new MoveItemInteractor(dataAccess, presenter)
+        .execute(new MoveItemInputData("unknown_vial-1", 400, 250));
+
+    assertEquals(250, presenter.state.getItems().get(0).getY());
+    assertEquals("Done, but your progress couldn't be saved.", presenter.error);
   }
 }

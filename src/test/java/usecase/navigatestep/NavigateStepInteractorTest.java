@@ -8,6 +8,8 @@ import data.Lab3Definition;
 import entity.ApiType;
 import entity.Lab;
 import entity.UnknownSample;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ class NavigateStepInteractorTest {
     private final List<Integer> marked = new ArrayList<>();
     private boolean canRewind;
     private int rewoundTo = -1;
+    private boolean failSaves;
 
     @Override
     public Lab getLab() {
@@ -31,6 +34,7 @@ class NavigateStepInteractorTest {
     @Override
     public void saveLab(Lab saved) {
       saves++;
+      failIfAsked();
     }
 
     @Override
@@ -44,7 +48,14 @@ class NavigateStepInteractorTest {
 
     @Override
     public void markStepStart(int index) {
-      marked.add(index);
+      marked.add(index);              // kept in memory even when writing the file fails
+      failIfAsked();
+    }
+
+    private void failIfAsked() {
+      if (failSaves) {
+        throw new UncheckedIOException(new IOException("disk full"));
+      }
     }
 
     @Override
@@ -144,5 +155,31 @@ class NavigateStepInteractorTest {
 
     assertEquals(0, presenter.state.getStepIndex());
     assertEquals(1, dataAccess.saves);
+  }
+
+  @Test
+  void aFailedSaveStillMovesOnAndMarksTheNewStepWithAWarning() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    dataAccess.failSaves = true;
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new NavigateStepInteractor(dataAccess, presenter).execute(new NavigateStepInputData(true));
+
+    assertEquals(1, presenter.state.getStepIndex());
+    assertEquals(List.of(1), dataAccess.marked);    // still marked after saveLab failed
+    assertEquals("Done, but your progress couldn't be saved.", presenter.error);
+  }
+
+  @Test
+  void aFailedSaveStillGoesBackWithAWarning() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    dataAccess.getLab().advance();
+    dataAccess.failSaves = true;
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new NavigateStepInteractor(dataAccess, presenter).execute(new NavigateStepInputData(false));
+
+    assertEquals(0, presenter.state.getStepIndex());
+    assertEquals("Done, but your progress couldn't be saved.", presenter.error);
   }
 }
