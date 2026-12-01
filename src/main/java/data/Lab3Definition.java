@@ -237,7 +237,7 @@ public final class Lab3Definition {
         "Weigh the solid on the watch glass. The % recovery will show here.",
         "Scrape all the solid from the funnel onto the watch glass, then put the glass on the "
             + "scale.",
-        List.of("spatula"), false,
+        List.of(), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 lab -> lab.getRecord().getFinalMassG() > lab.getRecord().getWatchGlassMassG(),
                 Lab3Definition::isBenchAction),
