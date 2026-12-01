@@ -48,6 +48,18 @@ class LabTimeAndRecordTest {
   }
 
   @Test
+  void theRecordKeepsThePeaksAndTheirLabels() {
+    LabRecord record = lab().getRecord();
+
+    record.setPeaks(List.of(new Peak(1750, "C=O (ester)")));
+    record.setPeakLabel(1750, "C=O (ester)");
+
+    assertEquals(1, record.getPeaks().size());
+    assertEquals("C=O (ester)", record.getPeakLabel(1750));
+    assertEquals("", record.getPeakLabel(3000));              // not labelled yet
+  }
+
+  @Test
   void startsWithAnEmptyRecord() {
     LabRecord record = lab().getRecord();
 
@@ -55,5 +67,6 @@ class LabTimeAndRecordTest {
     assertFalse(record.isUnknownRecorded());
     assertNull(record.getMixingPipetteId());
     assertNull(record.getMeltingRange());
+    assertTrue(record.getPeaks().isEmpty());
   }
 }

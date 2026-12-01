@@ -1,5 +1,10 @@
 package entity;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * What the simulation measured while the student worked. The notebook is separate: this holds
  * only results that later steps and the end screens need to read back.
@@ -12,6 +17,8 @@ public class LabRecord {
   private double watchGlassMassG;
   private double finalMassG;
   private Range meltingRange;
+  private List<Peak> peaks = new ArrayList<>();
+  private Map<Double, String> peakLabels = new HashMap<>();
   private boolean unknownRecorded;
   private boolean guessCorrect;
   private String mixingPipetteId;
@@ -66,6 +73,33 @@ public class LabRecord {
 
   public void setMeltingRange(Range meltingRange) {
     this.meltingRange = meltingRange;
+  }
+
+  /**
+   * The peaks in the IR spectrum, from B8's scan.
+   *
+   * @return the peaks, empty until the sample is scanned
+   */
+  public List<Peak> getPeaks() {
+    return List.copyOf(peaks);
+  }
+
+  public void setPeaks(List<Peak> peaks) {
+    this.peaks = new ArrayList<>(peaks);
+  }
+
+  /**
+   * The label the student gave a peak in B8.
+   *
+   * @param wavenumber the peak's wavenumber, in cm⁻¹
+   * @return the label, or "" if the peak isn't labelled yet
+   */
+  public String getPeakLabel(double wavenumber) {
+    return peakLabels.getOrDefault(wavenumber, "");
+  }
+
+  public void setPeakLabel(double wavenumber, String label) {
+    peakLabels.put(wavenumber, label);
   }
 
   /**

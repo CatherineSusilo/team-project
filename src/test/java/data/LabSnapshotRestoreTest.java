@@ -9,6 +9,7 @@ import entity.ApiType;
 import entity.ItemFactory;
 import entity.ItemTemplates;
 import entity.Lab;
+import entity.Peak;
 import entity.Range;
 import entity.UnknownSample;
 import entity.Vec2;
@@ -26,6 +27,8 @@ class LabSnapshotRestoreTest {
     Lab lab = dao.getLab();
     lab.getRecord().setStartMassG(0.2);
     lab.getRecord().setMeltingRange(new Range(135, 136));
+    lab.getRecord().setPeaks(List.of(new Peak(1750, "C=O (ester)")));
+    lab.getRecord().setPeakLabel(1750, "C=O (ester)");
     dao.pushSnapshot();
     lab.getRecord().setStartMassG(9);
     String id = lab.getBench().nextId("conical_tube");
@@ -38,6 +41,9 @@ class LabSnapshotRestoreTest {
     assertEquals(0.2, restored.getRecord().getStartMassG());
     assertEquals(135, restored.getRecord().getMeltingRange().getLo());
     assertEquals(136, restored.getRecord().getMeltingRange().getHi());
+    assertEquals(1750, restored.getRecord().getPeaks().get(0).getWavenumber());
+    assertEquals("C=O (ester)", restored.getRecord().getPeaks().get(0).getCorrectLabel());
+    assertEquals("C=O (ester)", restored.getRecord().getPeakLabel(1750));
     assertEquals(0, restored.getBench().countOf("conical_tube"));
     assertNotNull(restored.currentStep());
     assertEquals(restored.status(), restored.record(Action.spawn("conical_tube-1")));
