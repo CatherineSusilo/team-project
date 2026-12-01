@@ -1,5 +1,6 @@
 package view;
 
+import adapter.controller.GuessUnknownController;
 import adapter.controller.MoveItemController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
@@ -7,6 +8,7 @@ import adapter.controller.UseItemController;
 import adapter.viewmodel.ItemState;
 import java.awt.Component;
 import java.awt.Point;
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
@@ -27,6 +29,7 @@ class DragDropManager {
   private Supplier<String> title = () -> "";
   private TransferPrompts prompts;
   private UseItemController use;
+  private GuessUnknownController guess;
 
   /**
    * Creates the manager.
@@ -79,12 +82,25 @@ class DragDropManager {
   }
 
   /**
+   * Turns on the drug picker of the melting point app.
+   *
+   * @param controller records the student's guess
+   */
+  void enableGuess(GuessUnknownController controller) {
+    this.guess = controller;
+  }
+
+  /**
    * An entry of an item's right-click menu was chosen.
    *
    * @param itemId the item
    * @param action what to do to it
    */
   void useItem(String itemId, ItemActions.Action action) {
+    if (ItemActions.GUESS.equals(action.getOperation())) {
+      pickDrug();
+      return;
+    }
     if (use == null) {
       return;
     }
@@ -97,6 +113,17 @@ class DragDropManager {
       text = typed;
     }
     use.execute(itemId, action.getOperation(), text);
+  }
+
+  private void pickDrug() {
+    if (guess == null) {
+      return;
+    }
+    String picked = prompts.choice("Which drug?",
+        "Which drug do you think the unknown is?", List.of("Aspirin", "Mefenamic acid"));
+    if (picked != null) {
+      guess.execute("Aspirin".equals(picked) ? "ASPIRIN" : "MEFENAMIC_ACID");
+    }
   }
 
   /**
@@ -167,6 +194,11 @@ class DragDropManager {
       use.execute(targetId, "STIR", "");
       return true;
     }
+    if (use != null && "MELTING_POINT_APP".equals(target.getType())
+        && ItemActions.isSample(source)) {
+      use.execute(targetId, "START", sourceId, "");
+      return true;
+    }
     if (transfer == null) {
       return false;
     }
@@ -230,6 +262,11 @@ class DragDropManager {
         return;
       }
       int goal = TransferRouter.dropGoal(instruction.get());
+      if (goal == 0) {
+        prompts.notice("To rinse, put the water in the test tube first (pipette onto the test "
+            + "tube, Dispense), then drag the test tube onto the funnel.");
+        return;
+      }
       prompts.drops(title.get(), "liquid", goal,
           () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
       return;

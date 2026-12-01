@@ -39,6 +39,9 @@ final class ItemActions {
     }
   }
 
+  /** The pseudo-operation that opens the drug picker (it is not a UseItem operation). */
+  static final String GUESS = "GUESS";
+
   private ItemActions() {
   }
 
@@ -70,7 +73,21 @@ final class ItemActions {
       actions.add(new Action("Turn the vacuum on", "VACUUM_ON", false));
       actions.add(new Action("Turn the vacuum off", "VACUUM_OFF", false));
     }
+    if ("MELTING_POINT_APP".equals(type)) {
+      actions.add(new Action("Pick which drug it is...", GUESS, false));
+    }
     return actions;
+  }
+
+  /**
+   * Whether the item is something that can be loaded into the melting point app.
+   *
+   * @param item the dragged item
+   * @return true for the containers that can hold the dried solid
+   */
+  static boolean isSample(ItemState item) {
+    return Set.of("WATCH_GLASS", "BUCHNER_FUNNEL", "CONICAL_TUBE", "TEST_TUBE")
+        .contains(item.getType());
   }
 
   /**

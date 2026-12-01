@@ -185,4 +185,22 @@ class MoveItemInteractorTest {
     mover.execute(new MoveItemInputData("flask-1", 400, 400));
     assertTrue(!flask.isClamped());
   }
+
+  @Test
+  void aTubeDroppedOnTheIceBathIsInItAndColdUntilItIsDraggedOut() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    spawn(lab, "ice_bath", 100, 100);
+    spawn(lab, "test_tube", 400, 300);
+    MoveItemInteractor mover = new MoveItemInteractor(dataAccess, new RecordingPresenter());
+
+    mover.execute(new MoveItemInputData("test_tube-1", 110, 120));
+
+    entity.IceBath bath = (entity.IceBath) lab.getBench().getItem("ice_bath-1");
+    assertTrue(bath.isImmersed("test_tube-1"));
+    assertTrue(((Vessel) lab.getBench().getItem("test_tube-1")).isCold());
+
+    mover.execute(new MoveItemInputData("test_tube-1", 400, 400));
+    assertTrue(!bath.isImmersed("test_tube-1"));
+  }
 }

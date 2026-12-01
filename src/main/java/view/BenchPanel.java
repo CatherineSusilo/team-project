@@ -29,6 +29,7 @@ class BenchPanel extends JPanel {
 
   private final DragDropManager manager;
   private List<ItemState> items = List.of();
+  private String meltingRange = "";
   private String draggedId;
   private Point dragCentre;
   private Point grabOffset = new Point();
@@ -89,6 +90,16 @@ class BenchPanel extends JPanel {
    */
   void showItems(List<ItemState> newItems) {
     this.items = List.copyOf(newItems);
+    repaint();
+  }
+
+  /**
+   * Shows the melting range the app measured under the melting point app.
+   *
+   * @param range e.g. "135-136 °C", or "" before anything was measured
+   */
+  void showMeltingRange(String range) {
+    this.meltingRange = range == null ? "" : range;
     repaint();
   }
 
@@ -225,12 +236,13 @@ class BenchPanel extends JPanel {
       boolean moving = item.getId().equals(draggedId) && dragCentre != null;
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
-      drawThing(g, templateOf(item), item.getLabel(), x, y, 1f);
+      drawThing(g, templateOf(item), item.getLabel(), x, y, 1f,
+          SpriteCatalog.spriteFor(item));
       drawLayers(g, item, x, y);
       drawContents(g, item, x, y);
     }
     if (ghostTemplate != null && ghostCentre != null) {
-      drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f);
+      drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f, null);
     }
     g.dispose();
   }
@@ -301,10 +313,13 @@ class BenchPanel extends JPanel {
   }
 
   /** A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". */
-  private static void drawContents(Graphics2D g, ItemState item, int cx, int cy) {
+  private void drawContents(Graphics2D g, ItemState item, int cx, int cy) {
     String text = TransferRouter.contentsOf(item);
     if (!item.getDisplay().isEmpty()) {
       text = item.getDisplay();
+    }
+    if ("MELTING_POINT_APP".equals(item.getType()) && !meltingRange.isEmpty()) {
+      text = "melts " + meltingRange;
     }
     if (text.isEmpty()) {
       return;
@@ -318,13 +333,13 @@ class BenchPanel extends JPanel {
   }
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
-      float alpha) {
+      float alpha, Image current) {
     g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
         alpha));
     Dimension size = sizeOf(templateId);
     int left = cx - size.width / 2;
     int top = cy - size.height / 2;
-    Image sprite = SpriteCatalog.spriteOf(templateId);
+    Image sprite = current != null ? current : SpriteCatalog.spriteOf(templateId);
     if (sprite != null) {
       g.drawImage(sprite, left, top, size.width, size.height, null);
     } else {

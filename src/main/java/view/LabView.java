@@ -1,5 +1,6 @@
 package view;
 
+import adapter.controller.GuessUnknownController;
 import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
 import adapter.controller.SpawnItemController;
@@ -133,6 +134,15 @@ public class LabView extends JPanel implements PropertyChangeListener {
   }
 
   /**
+   * Turns on the drug picker of the melting point app.
+   *
+   * @param controller records the student's guess
+   */
+  public void setGuessUnknown(GuessUnknownController controller) {
+    manager.enableGuess(controller);
+  }
+
+  /**
    * Turns on the wait bar.
    *
    * @param controller lets lab time pass
@@ -229,6 +239,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
     instruction.showStep(viewModel.getStepIndex(), viewModel.getStepTitles(),
         viewModel.getInstruction(), viewModel.getMessage(), viewModel.getStatus());
     bench.showItems(viewModel.getItems());
+    bench.showMeltingRange(viewModel.getMeltingRange());
     tray.showTray(viewModel.getTrayTemplates());
     if (wait != null && viewModel.getWaitMinutes() > 0) {
       timer.start(viewModel.getWaitMinutes());

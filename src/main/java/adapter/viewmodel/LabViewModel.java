@@ -28,6 +28,7 @@ public class LabViewModel {
   private List<String> trayTemplates = List.of();
   private List<ItemState> items = List.of();
   private double waitMinutes;
+  private String meltingRange = "";
 
   /**
    * Replaces everything the screen shows.
@@ -46,6 +47,7 @@ public class LabViewModel {
     this.prevLocked = state.isPrevLocked();
     this.trayTemplates = List.copyOf(state.getTrayTemplates());
     this.waitMinutes = state.getWaitMinutes();
+    this.meltingRange = state.getMeltingRange() == null ? "" : state.getMeltingRange();
     List<ItemState> shown = new ArrayList<>();
     for (ItemData item : state.getItems()) {
       shown.add(new ItemState(item.getId(), item.getType(), item.getLabel(), item.getX(),
@@ -120,6 +122,10 @@ public class LabViewModel {
 
   public List<ItemState> getItems() {
     return items;
+  }
+
+  public String getMeltingRange() {
+    return meltingRange;
   }
 
   public double getWaitMinutes() {

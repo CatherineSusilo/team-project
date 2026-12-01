@@ -6,6 +6,7 @@ import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.function.BooleanSupplier;
@@ -146,6 +147,13 @@ final class SwingTransferPrompts implements TransferPrompts {
   @Override
   public String text(String title, String message) {
     return JOptionPane.showInputDialog(owner.get(), message, title, JOptionPane.PLAIN_MESSAGE);
+  }
+
+  @Override
+  public String choice(String title, String message, List<String> options) {
+    Object picked = JOptionPane.showInputDialog(owner.get(), message, title,
+        JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
+    return picked == null ? null : picked.toString();
   }
 
   @Override

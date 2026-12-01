@@ -4,6 +4,7 @@ import entity.Action;
 import entity.Bench;
 import entity.ClampStand;
 import entity.FiltrationFlask;
+import entity.IceBath;
 import entity.ItemType;
 import entity.Lab;
 import entity.LabItem;
@@ -55,6 +56,32 @@ public class MoveItemInteractor implements MoveItemInputBoundary {
     presenter.prepareSuccessView(new MoveItemOutputData(LabStateMapper.from(lab)));
   }
 
+  // B2: a test tube or cylinder dropped on the ice bath is in it (and gets cold); dragging it out
+  // takes it out again. Looked at after every move.
+  private static void refreshIceBath(Bench bench) {
+    for (LabItem bathItem : bench.getItems()) {
+      if (!(bathItem instanceof IceBath)) {
+        continue;
+      }
+      IceBath bath = (IceBath) bathItem;
+      for (LabItem item : bench.getItems()) {
+        if (!canBeChilled(item)) {
+          continue;
+        }
+        if (item.isNear(bath)) {
+          bath.immerse((Vessel) item);
+        } else if (bath.isImmersed(item.getId())) {
+          bath.release(item.getId());
+        }
+      }
+    }
+  }
+
+  private static boolean canBeChilled(LabItem item) {
+    return item.getType() == ItemType.TEST_TUBE || item.getType() == ItemType.GRADUATED_CYLINDER
+        || item.getType() == ItemType.CONICAL_TUBE;
+  }
+
   // B2: the flask dropped by the clamp stand is clamped, and the funnel dropped by the flask sits
   // on it. Moving either away undoes it again. Looked at after every move, so it's always true.
   private static void refreshFiltration(Bench bench) {
@@ -96,6 +123,7 @@ public class MoveItemInteractor implements MoveItemInputBoundary {
   // Moving an item away takes it off the scale / out of the beaker again.
   private static void updatePlacements(Bench bench, LabItem item) {
     refreshFiltration(bench);
+    refreshIceBath(bench);
     for (LabItem other : bench.getItems()) {
       if (other instanceof Scale && item.getId().equals(((Scale) other).getPlacedId())
           && !item.isNear(other)) {

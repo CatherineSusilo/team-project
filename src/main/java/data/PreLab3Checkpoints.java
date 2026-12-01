@@ -137,7 +137,7 @@ public final class PreLab3Checkpoints {
             "Rinse small: wash off impurities without washing away product."),
         new Checkpoint(15, "Take the melting point",
             new QuizQuestion(
-                "Your solid melts at 133 to 135 °C over a narrow range. Aspirin melts at about "
+                "A solid that melts at 133 to 135 °C over a narrow range. Aspirin melts at about "
                     + "136 °C and mefenamic acid at about 230 °C. What is the best conclusion?",
                 Type.SINGLE,
                 List.of(

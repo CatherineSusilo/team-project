@@ -1,5 +1,6 @@
 package view;
 
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.function.BooleanSupplier;
 
@@ -91,6 +92,16 @@ interface TransferPrompts {
    * @return the text, or null if the student cancelled
    */
   String text(String title, String message);
+
+  /**
+   * Asks the student to pick one of a few answers.
+   *
+   * @param title the prompt's title
+   * @param message what is being asked
+   * @param options the answers
+   * @return the answer picked, or null if the student cancelled
+   */
+  String choice(String title, String message, List<String> options);
 
   /**
    * Tells the student something, e.g. that there is nothing to draw up.

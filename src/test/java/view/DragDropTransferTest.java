@@ -68,6 +68,11 @@ class DragDropTransferTest {
     }
 
     @Override
+    public String choice(String title, String message, java.util.List<String> options) {
+      return options.get(0);
+    }
+
+    @Override
     public void notice(String message) {
     }
   };
