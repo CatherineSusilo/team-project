@@ -507,6 +507,96 @@ class Lab3DefinitionTest {
     assertTrue(a9.getTitle().startsWith("A9"));
   }
 
+  // ----- A8 and A9 feedback, with every mistake rule -----
+
+  /**
+   * A8 or A9 with every rule: the conical tube with its water and ether layers (settled or
+   * not), the test tube labelled "aqueous" in A2, and a pipette.
+   */
+  private static Lab separatingWithRules(int stepIndex, boolean settled) {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(stepIndex)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    Vessel conical = new Vessel("conical_tube-1", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6);
+    conical.getMixture().add(Substances.WATER, 2);
+    conical.getMixture().add(Substances.ETHER, 4);
+    conical.getMixture().mix(Mixture.FULL_MIX);
+    if (settled) {
+      conical.getMixture().advance(Mixture.SETTLE_MINUTES);
+    }
+    lab.getBench().addItem(conical, new Vec2(0, 0));
+    Vessel testTube = testTube();
+    testTube.setLabel("aqueous");
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    lab.getBench().addItem(new PasteurPipette("pipette-1", new Vec2(0, 0)), new Vec2(0, 0));
+    return lab;
+  }
+
+  /** Draws from the bottom of the conical tube into the pipette (what TransferContents does). */
+  private static void draw(Lab lab, double ml) {
+    Vessel pipette = (Vessel) lab.getBench().getItem("pipette-1");
+    pipette.getMixture().pour(((Vessel) lab.getBench().getItem("conical_tube-1")).getMixture()
+        .drawFromBottom(ml));
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "conical_tube-1", "pipette-1", ml, null, ""));
+  }
+
+  /** Empties the pipette into the test tube. */
+  private static void dispenseIntoTestTube(Lab lab) {
+    Vessel pipette = (Vessel) lab.getBench().getItem("pipette-1");
+    double ml = pipette.getMixture().totalVolume();
+    ((Vessel) lab.getBench().getItem("test_tube-1")).getMixture()
+        .pour(pipette.getMixture().drawFromBottom(ml));
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "pipette-1", "test_tube-1", ml, null, ""));
+  }
+
+  @Test
+  void a8MovingOnlyTheWaterLayerIsNotAMistake() {
+    Lab lab = separatingWithRules(A8, true);
+    draw(lab, 1.8);                                               // the bottom layer is water
+    dispenseIntoTestTube(lab);
+    assertTrue(lab.status() != StepStatus.MISTAKE);
+  }
+
+  @Test
+  void a8EtherInTheAqueousTubeIsFlagged() {
+    Lab lab = separatingWithRules(A8, true);
+    draw(lab, 2.0);                                               // all of the water layer
+    dispenseIntoTestTube(lab);
+    assertTrue(lab.status() != StepStatus.MISTAKE);               // fine so far
+    draw(lab, 0.5);                                               // past the water: ether
+    dispenseIntoTestTube(lab);
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Ether got into the aqueous test tube. Undo and move only the water layer.",
+        lab.message());
+  }
+
+  @Test
+  void a8DrawingBeforeTheLayersSettleIsFlagged() {
+    Lab lab = separatingWithRules(A8, false);                     // just mixed in A7
+    draw(lab, 1.0);
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Wait for the layers to separate.", lab.message());
+  }
+
+  @Test
+  void a9EtherInTheAqueousTubeIsFlagged() {
+    Lab lab = separatingWithRules(A9, true);
+    draw(lab, 2.0);
+    dispenseIntoTestTube(lab);
+    draw(lab, 0.5);                                               // past the water: ether
+    dispenseIntoTestTube(lab);
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Ether got into the aqueous test tube. Undo and move only the water layer.",
+        lab.message());
+  }
+
+  @Test
+  void a9DrawingBeforeTheLayersSettleIsFlagged() {
+    Lab lab = separatingWithRules(A9, false);                     // just mixed for the wash
+    draw(lab, 1.0);
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Wait for the layers to separate.", lab.message());
+  }
+
   // ----- B1: 20 drops of HCl, then stir 5 times -----
 
   private static final int B1 = 9;
