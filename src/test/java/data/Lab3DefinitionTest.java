@@ -691,6 +691,23 @@ class Lab3DefinitionTest {
   }
 
   @Test
+  void pouringOntoTheFunnelBeforeThePaperIsInIsFlagged() {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B2)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    for (String templateId : List.of("test_tube", "clamp_stand", "flask", "funnel")) {
+      take(lab, templateId);
+    }
+    ClampStand stand = (ClampStand) lab.getBench().getItem("clamp_stand-1");
+    FiltrationFlask flask = (FiltrationFlask) lab.getBench().getItem("flask-1");
+    stand.clamp(flask);
+    flask.placeFunnel("funnel-1");                               // no paper yet
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "test_tube-1", "funnel-1", 3, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("There's no filter paper, so the solid went through. Undo and add the paper "
+        + "first.", lab.message());                              // not B2's general hint
+  }
+
+  @Test
   void b2StaysDoneIfTheTubeIsLiftedOutAfterTheWait() {
     Lab lab = atB2();
     coolTheTestTube(lab);
