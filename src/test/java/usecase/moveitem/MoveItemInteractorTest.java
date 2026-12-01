@@ -155,4 +155,34 @@ class MoveItemInteractorTest {
     assertNull(((Vessel) lab.getBench().getItem("beaker-1")).getHoldingId());
     assertTrue(lab.getBench().getItem("conical_tube-1") != null);
   }
+
+  private static void spawn(Lab lab, String templateId, int x, int y) {
+    String id = lab.getBench().nextId(templateId);
+    lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find(templateId)
+        .orElseThrow(), id), new Vec2(x, y));
+  }
+
+  @Test
+  void flaskByTheStandIsClampedAndFunnelByTheFlaskSitsOnIt() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    spawn(lab, "clamp_stand", 100, 100);
+    spawn(lab, "flask", 400, 300);
+    spawn(lab, "funnel", 500, 100);
+    MoveItemInteractor mover = new MoveItemInteractor(dataAccess, new RecordingPresenter());
+
+    mover.execute(new MoveItemInputData("flask-1", 110, 110));
+    mover.execute(new MoveItemInputData("funnel-1", 120, 130));
+
+    entity.FiltrationFlask flask =
+        (entity.FiltrationFlask) lab.getBench().getItem("flask-1");
+    assertTrue(flask.isClamped());
+    assertEquals("funnel-1", flask.getFunnelId());
+    assertTrue(flask.isAssembled());
+
+    mover.execute(new MoveItemInputData("funnel-1", 500, 400));
+    assertNull(flask.getFunnelId());
+    mover.execute(new MoveItemInputData("flask-1", 400, 400));
+    assertTrue(!flask.isClamped());
+  }
 }
