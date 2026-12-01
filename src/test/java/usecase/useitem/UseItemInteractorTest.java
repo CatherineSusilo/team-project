@@ -13,6 +13,7 @@ import entity.Bench;
 import entity.BuchnerFunnel;
 import entity.ClampStand;
 import entity.FiltrationFlask;
+import entity.IrSpectrometer;
 import entity.ItemType;
 import entity.Lab;
 import entity.MeltingPointApp;
@@ -250,7 +251,7 @@ class UseItemInteractorTest {
 
   @Test
   void operationsNotBuiltYetFail() {
-    interactor.execute(new UseItemInputData("conical", Operation.SCAN, ""));
+    interactor.execute(new UseItemInputData("conical", Operation.CONFIRM, ""));
     assertEquals("That doesn't work yet.", error);
   }
 
@@ -429,5 +430,91 @@ class UseItemInteractorTest {
     interactor.execute(new UseItemInputData("conical", Operation.STIR, ""));
     assertEquals("Stir the test tube.", error);              // Task A mixes with the pipette
     assertEquals(0, bench.getVessel("conical").getStirCount());
+  }
+
+  // ----- B8: the IR spectrometer -----
+
+  /** Puts the spectrometer and a watch glass holding this much aspirin on the bench. */
+  private void spectrometerWithSample(double aspirinG) {
+    bench.getBench().addItem(new IrSpectrometer("ir", new Vec2(0, 0)), new Vec2(0, 0));
+    Vessel glass = new Vessel("glass", ItemType.WATCH_GLASS, new Vec2(0, 0), 0, 20);
+    bench.getBench().addItem(glass, new Vec2(0, 0));
+    if (aspirinG > 0) {
+      glass.getMixture().add(Substances.ASPIRIN, aspirinG);
+    }
+  }
+
+  private void scanned() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    bench.snapshots = 0;
+    bench.saves = 0;
+    error = null;
+  }
+
+  @Test
+  void scanRecordsThePeaks() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    assertNull(error);
+    assertEquals(4, bench.lab.getRecord().getPeaks().size());      // aspirin's 4 peaks
+    assertEquals(1, bench.snapshots);                               // Undo takes the scan back
+    assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void scanNeedsTheSpectrometer() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("glass", Operation.SCAN, "glass", ""));
+    assertEquals("Use the IR spectrometer.", error);
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
+  void scanNeedsASample() {
+    spectrometerWithSample(0);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    assertEquals("Load some of your dried solid first.", error);   // empty watch glass
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, null, ""));
+    assertEquals("Load some of your dried solid first.", error);   // nothing picked
+    assertEquals(0, bench.snapshots);
+    assertTrue(bench.lab.getRecord().getPeaks().isEmpty());
+  }
+
+  @Test
+  void theRightLabelIsRecorded() {
+    scanned();
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750",
+        " C=O (ester) "));
+    assertNull(error);
+    assertEquals("C=O (ester)", bench.lab.getRecord().getPeakLabel(1750));
+    assertEquals(1, bench.snapshots);
+    assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void aWrongLabelGetsAHintAndIsNotRecorded() {
+    scanned();
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750",
+        "O-H (carboxylic acid)"));
+    assertEquals("The peak at 1750 cm⁻¹ isn't O-H (carboxylic acid). Try again.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
+  void labellingNeedsAScanAPeakAndALabel() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", "C=O (ester)"));
+    assertEquals("Scan the sample first.", error);
+
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1234", "C=O (ester)"));
+    assertEquals("Pick a peak.", error);                            // no peak there
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "abc", "C=O (ester)"));
+    assertEquals("Pick a peak.", error);
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", " "));
+    assertEquals("Pick a label for the peak.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
   }
 }
