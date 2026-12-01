@@ -257,7 +257,7 @@ public final class Lab3Definition {
         "Scan your dried solid and label every peak, or skip this step.",
         "Put some of your solid in the IR spectrometer, press Scan, then label each peak.",
         List.of("ir_spectrometer"), true,
-        Lab3Definition::peaksLabelled, Lab3Definition::isSetupAction));
+        Lab3Definition::peaksLabelled, Lab3Definition::isScanAction));
     return steps;
   }
 
@@ -401,6 +401,13 @@ public final class Lab3Definition {
   // action, so it isn't listed.
   private static boolean isStartAction(Action action) {
     return isBenchAction(action) || action.getOperation() == Operation.START;
+  }
+
+  // B8 Helper
+  // taking items out, moving them, scanning and labelling peaks; any other use is out of order.
+  private static boolean isScanAction(Action action) {
+    return isBenchAction(action) || action.getOperation() == Operation.SCAN
+        || action.getOperation() == Operation.LABEL_PEAK;
   }
 
   // B8 Helper

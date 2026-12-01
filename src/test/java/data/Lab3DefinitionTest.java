@@ -945,6 +945,8 @@ class Lab3DefinitionTest {
     assertTrue(b8.expects(Action.spawn("ir_spectrometer-1")));
     assertFalse(b8.expects(new Action(ActionKind.ADD, "pipette-1", "watch_glass-1", 1, null,
         "")));
+    assertFalse(b8.expects(new Action(ActionKind.USE, "tap-1", null, 0, Operation.VACUUM_ON,
+        "")));                                              // other uses are out of order
   }
 
   // ----- B4: 2-3 drops of cold ether onto the solid -----
