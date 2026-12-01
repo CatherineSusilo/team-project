@@ -22,6 +22,7 @@ public final class LabStateData {
   private final List<ItemData> items;
   private final double waitMinutes;     // > 0 while the step is waiting (timer bar shows)
   private final String meltingRange;    // e.g. "135-136 °C", "" until B7 measures it
+  private final String percentRecovery; // e.g. "75.0%", "" until B6 weighs the product
 
   /**
    * Creates the data.
@@ -39,11 +40,12 @@ public final class LabStateData {
    * @param items what is on the bench
    * @param waitMinutes how long the timer bar counts down, or 0 if there is nothing to wait for
    * @param meltingRange the measured melting range, e.g. "135-136 °C", or "" until B7
+   * @param percentRecovery how much of the unknown was recovered, e.g. "75.0%", or "" until B6
    */
   public LabStateData(int stepIndex, int stepCount, List<String> stepTitles, String title,
       String instruction, StepStatus status, String message, boolean nextLocked,
       boolean prevLocked, List<String> trayTemplates, List<ItemData> items,
-      double waitMinutes, String meltingRange) {
+      double waitMinutes, String meltingRange, String percentRecovery) {
     this.stepIndex = stepIndex;
     this.stepCount = stepCount;
     this.stepTitles = List.copyOf(stepTitles);
@@ -57,6 +59,7 @@ public final class LabStateData {
     this.items = List.copyOf(items);
     this.waitMinutes = waitMinutes;
     this.meltingRange = meltingRange;
+    this.percentRecovery = percentRecovery;
   }
 
   public int getStepIndex() {
@@ -109,5 +112,9 @@ public final class LabStateData {
 
   public String getMeltingRange() {
     return meltingRange;
+  }
+
+  public String getPercentRecovery() {
+    return percentRecovery;
   }
 }

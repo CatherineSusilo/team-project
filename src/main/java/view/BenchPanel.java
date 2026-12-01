@@ -22,6 +22,7 @@ class BenchPanel extends JPanel {
 
   private static final Color HOOD = new Color(0xE4E7EC);
   private static final Color DARK = new Color(0x3A3A3A);
+  private static final Color EMULSION = new Color(0xE8E2C8);
   private static final int HEADER_HEIGHT = 34;
   private static final int MAX_SIZE = 110;
   private static final int BOX_SIZE = 70;
@@ -268,6 +269,14 @@ class BenchPanel extends JPanel {
     int left = cx + size.width / 2 + 4;
     int bottom = cy + barHeight / 2;
     int used = 0;
+    if (!item.isSettled()) {
+      // One cloudy colour until the layers have separated.
+      g.setColor(EMULSION);
+      g.fillRect(left, bottom - barHeight, 8, barHeight);
+      g.setColor(Color.DARK_GRAY);
+      g.drawRect(left, bottom - barHeight, 8, barHeight);
+      return;
+    }
     for (int i = 0; i < item.getLayerPhases().size(); i++) {
       double volume = item.getLayerVolumes().get(i);
       int height = (int) Math.round(barHeight * volume / total);

@@ -17,7 +17,9 @@ public final class AmountRule implements MistakeRule {
 
   @Override
   public String check(Lab lab, Action action) {
-    if (action.getKind() == ActionKind.ADD && isVial(lab, action.getSourceId())) {
+    // a scoop of the unknown (TransferContents records it as MOVE_LIQUID)
+    if ((action.getKind() == ActionKind.ADD || action.getKind() == ActionKind.MOVE_LIQUID)
+        && isVial(lab, action.getSourceId())) {
       return checkMass(lab, action);
     }
     if (action.getKind() != ActionKind.ADD && action.getKind() != ActionKind.MOVE_LIQUID) {
@@ -30,6 +32,9 @@ public final class AmountRule implements MistakeRule {
     // every part the action belongs to is checked against its own substance, so ether poured
     // into the ether cylinder (A3) is measured as ether, not against the water part
     for (LabStep step : partsFor(lab.currentStep(), action)) {
+      if (step instanceof WeighStep) {
+        continue;                                     // its range is grams of the unknown (above)
+      }
       Range allowed = step.amountRange();
       double amount = measure(((Vessel) target).getMixture(), step.amountSubstance());
       if (amount <= allowed.getHi() + TOLERANCE) {

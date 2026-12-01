@@ -64,11 +64,19 @@ class WeighStepTest {
 
   @Test
   void taredWithTheGlassOnItIsIncomplete() {
-    weigh();
+    scale.place("watch_glass-1");
     scale.tare(lab.getBench());                            // reads 0.000: not its mass
     lab.record(new Action(ActionKind.USE, "scale-1", null, 0, Operation.TARE, ""));
     assertFalse(step.isComplete(lab));
     assertEquals(0, lab.getRecord().getWatchGlassMassG(), 1e-9);
+  }
+
+  @Test
+  void taringAfterTheStepIsDoneKeepsItsMass() {
+    weigh();                                               // done: the mass is written down
+    scale.tare(lab.getBench());
+    lab.record(new Action(ActionKind.USE, "scale-1", null, 0, Operation.TARE, ""));
+    assertEquals(20.0, lab.getRecord().getWatchGlassMassG(), 1e-9);   // B6 still needs it
   }
 
   @Test

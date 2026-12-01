@@ -110,7 +110,7 @@ public class Lab {
    * Notes something the student did. The mistake rules are asked first, and the first hint
    * becomes the standing mistake. It stays until the student undoes or goes back, even if they
    * then do something right. Then, if the action finishes the step, the step is marked complete
-   * for good.
+   * for good, and from then on it writes nothing more into the record.
    *
    * @param action what the student just did
    * @return where the student stands on the current step now
@@ -119,7 +119,9 @@ public class Lab {
     if (standingMistake == null) {
       standingMistake = firstMistake(action);
     }
-    currentStep().onAction(this);                 // e.g. B5: the scale reading is written down
+    if (!completedSteps.contains(currentIndex)) {
+      currentStep().onAction(this);               // e.g. B5: the scale reading is written down
+    }
     if (currentStep().isComplete(this)) {
       completedSteps.add(currentIndex);
     }
