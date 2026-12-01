@@ -30,6 +30,7 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
   private static final double RIGHT = 540;
   private static final double TOP = 720;
   private static final double BOTTOM = 72;
+  private static final double TAB = 72;      // the notebook's tab stops are every 72 px
   private static final int NORMAL = 0;
   private static final int SUB = -3;         // text rise in points
   private static final int SUP = 4;
@@ -41,6 +42,15 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
   private static final Map<String, Character> SYMBOLS = Map.of("rightarrow", '®',
       "leftarrow", '¬', "uparrow", '­', "downarrow", '¯',
       "rightleftharpoons", 'Û', "Delta", 'D');
+  /** The same symbols typed or pasted as characters (⇔ and ⇌ share Symbol's ⇔). */
+  private static final Map<Character, Character> TYPED_SYMBOLS = Map.of(
+      '→', SYMBOLS.get("rightarrow"), '←', SYMBOLS.get("leftarrow"),
+      '↑', SYMBOLS.get("uparrow"), '↓', SYMBOLS.get("downarrow"),
+      '⇌', SYMBOLS.get("rightleftharpoons"), '⇔', SYMBOLS.get("rightleftharpoons"),
+      'Δ', SYMBOLS.get("Delta"));
+  private static final String SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉₊₋";
+  private static final String SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻";
+  private static final String SCRIPT_TEXT = "0123456789+-";
   /** Those characters' widths in the Symbol font, in thousandths of the text size. */
   private static final Map<Character, Integer> SYMBOL_WIDTHS = Map.of('®', 987,
       '¬', 987, '­', 603, '¯', 603, 'Û', 1042, 'D', 612);
@@ -104,7 +114,7 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
     while (token.find()) {
       String tag = token.group(2);
       if (tag == null) {
-        line.add(new Run(unescape(token.group()), style, NORMAL, false));
+        line.addAll(typed(unescape(token.group()), style));
       } else if (tag.equals("br")) {
         line = new ArrayList<>();
         lines.add(line);
@@ -118,6 +128,45 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
       }
     }
     return lines;
+  }
+
+  /**
+   * Splits text into runs Courier and Symbol can draw: typed arrows and Δ become Symbol runs,
+   * and subscript or superscript digits and signs (H₂O, Cu²⁺) become small lowered or raised
+   * runs. Without this they'd print as "?".
+   */
+  private static List<Run> typed(String text, boolean[] style) {
+    List<Run> runs = new ArrayList<>();
+    int start = 0;
+    int i = 0;
+    while (i < text.length()) {
+      char c = text.charAt(i);
+      int rise = SUBSCRIPTS.indexOf(c) >= 0 ? SUB : SUPERSCRIPTS.indexOf(c) >= 0 ? SUP : NORMAL;
+      if (rise == NORMAL && !TYPED_SYMBOLS.containsKey(c)) {
+        i++;
+        continue;
+      }
+      if (i > start) {
+        runs.add(new Run(text.substring(start, i), style, NORMAL, false));
+      }
+      if (rise == NORMAL) {
+        runs.add(new Run(String.valueOf(TYPED_SYMBOLS.get(c)), style, NORMAL, true));
+        i++;
+      } else {
+        String scripts = rise == SUB ? SUBSCRIPTS : SUPERSCRIPTS;
+        StringBuilder script = new StringBuilder();
+        while (i < text.length() && scripts.indexOf(text.charAt(i)) >= 0) {
+          script.append(SCRIPT_TEXT.charAt(scripts.indexOf(text.charAt(i))));
+          i++;
+        }
+        runs.add(new Run(script.toString(), style, rise, false));
+      }
+      start = i;
+    }
+    if (start < text.length()) {
+      runs.add(new Run(text.substring(start), style, NORMAL, false));
+    }
+    return runs;
   }
 
   private static String unescape(String html) {
@@ -191,7 +240,7 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
   // Ends a stretch of plain equation text, with runs of spaces as one.
   private static void flush(StringBuilder plain, List<Run> runs) {
     if (plain.length() > 0) {
-      runs.add(new Run(plain.toString().replaceAll(" +", " "), new boolean[4], NORMAL, false));
+      runs.addAll(typed(plain.toString().replaceAll(" +", " "), new boolean[4]));
       plain.setLength(0);
     }
   }
@@ -215,7 +264,7 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
         for (List<Run> word : words(line)) {
           double width = 0;
           for (Run run : word) {
-            width += run.width();
+            width += widthAt(run);
           }
           if (penX + width > RIGHT + 0.01 && penX > LEFT) {
             newLine();
@@ -265,26 +314,57 @@ public class PdfNotebookWriter implements NotebookDocumentWriter {
       return words;
     }
 
-    // Draws a run, splitting one that doesn't fit; only a word longer than a line gets here.
+    // How wide a run is where the pen is now: a tab reaches the next tab stop.
+    private double widthAt(Run run) {
+      if (!run.isSpace()) {
+        return run.width();
+      }
+      double at = penX;
+      for (char c : run.text.toCharArray()) {
+        at = c == '\t' ? LEFT + (Math.floor((at - LEFT) / TAB + 0.001) + 1) * TAB
+            : at + 0.6 * run.size();
+      }
+      return at - penX;
+    }
+
+    // Draws a run, splitting one that doesn't fit (only a word longer than a line gets here)
+    // line by line in a loop, so even a huge word can't overflow the stack.
     private void place(Run run) {
-      if (!run.symbol && run.width() > RIGHT - penX + 0.01) {
-        int fits = (int) ((RIGHT - penX + 0.01) / (0.6 * run.size()));
-        if (fits == 0) {
-          newLine();
-          place(run);
-          return;
+      if (run.isSpace()) {
+        if (widthAt(run) > RIGHT - penX + 0.01) {
+          newLine();   // spaces past the end of a line aren't drawn
+        } else {
+          draw(run, widthAt(run));
         }
-        place(run.with(run.text.substring(0, fits)));
-        newLine();
-        place(run.with(run.text.substring(fits)));
         return;
       }
+      if (run.symbol) {
+        draw(run, run.width());
+        return;
+      }
+      int from = 0;
+      while (true) {
+        int fits = (int) ((RIGHT - penX + 0.01) / (0.6 * run.size()));
+        if (run.text.length() - from <= fits) {
+          Run rest = from == 0 ? run : run.with(run.text.substring(from));
+          draw(rest, rest.width());
+          return;
+        }
+        if (fits > 0) {
+          Run part = run.with(run.text.substring(from, from + fits));
+          draw(part, part.width());
+          from += fits;
+        }
+        newLine();
+      }
+    }
+
+    private void draw(Run run, double width) {
       if (penY < BOTTOM) {
         pages.add(page.toString());
         page = new StringBuilder();
         penY = TOP;
       }
-      double width = run.width();
       if (!run.isSpace()) {
         page.append("BT /").append(run.font()).append(' ').append(PdfFile.num(run.size()))
             .append(" Tf ").append(run.rise).append(" Ts ").append(PdfFile.num(penX)).append(' ')

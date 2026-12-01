@@ -132,6 +132,50 @@ class PdfNotebookWriterTest {
   }
 
   @Test
+  void typedArrowsDeltaAndSubscriptsAreDrawnNotQuestionMarks() throws IOException {
+    // Typed or pasted in the notes, and the ↑ the LaTeX-mode button inserts as is.
+    String text = write("<pre>ΔH → H₂O, Cu²⁺<br><img alt=\"CO_2↑\"></pre>");
+    assertTrue(!text.contains("(?") && !text.contains("?)"), "nothing prints as ?");
+    assertTrue(Pattern.compile("/F7 11 Tf 0 Ts [\\d.]+ [\\d.]+ Td \\(D\\)").matcher(text).find(),
+        "Δ is Symbol's Delta");
+    assertTrue(Pattern.compile("/F7 11 Tf 0 Ts [\\d.]+ [\\d.]+ Td \\(\u00ae\\)").matcher(text)
+        .find(), "→ is Symbol's arrowright");
+    assertTrue(Pattern.compile("/F7 11 Tf 0 Ts [\\d.]+ [\\d.]+ Td \\(\u00ad\\)").matcher(text)
+        .find(), "↑ is Symbol's arrowup");
+    assertTrue(Pattern.compile("/F3 8 Tf -3 Ts [\\d.]+ [\\d.]+ Td \\(2\\)").matcher(text)
+        .find(), "₂ is a lowered 2");
+    assertTrue(Pattern.compile("/F3 8 Tf 4 Ts [\\d.]+ [\\d.]+ Td \\(2\\+\\)").matcher(text)
+        .find(), "²⁺ is a raised 2+");
+  }
+
+  @Test
+  void tabsGoToTheNextTabStop() throws IOException {
+    // The notebook's tab stops are every 72 px, so every 72 pt here.
+    String text = write("<pre>\tx<br>a\tb</pre>");
+    Matcher x = Pattern.compile("([\\d.]+) [\\d.]+ Td \\(x\\)").matcher(text);
+    Matcher b = Pattern.compile("([\\d.]+) [\\d.]+ Td \\(b\\)").matcher(text);
+    assertTrue(x.find() && b.find());
+    assertEquals(144, Double.parseDouble(x.group(1)), 0.01);
+    assertEquals(144, Double.parseDouble(b.group(1)), 0.01);
+  }
+
+  @Test
+  void aHugeWordDoesNotOverflowTheStack() throws Exception {
+    Throwable[] failure = new Throwable[1];
+    // A small stack, like a busy Swing thread, so splitting line by line must not recurse.
+    Thread thread = new Thread(null, () -> {
+      try {
+        write("<pre>" + "a".repeat(200_000) + "</pre>");
+      } catch (Throwable e) {
+        failure[0] = e;
+      }
+    }, "small stack", 128 * 1024);
+    thread.start();
+    thread.join();
+    assertEquals(null, failure[0]);
+  }
+
+  @Test
   void pathTheSystemRejectsThrowsUncheckedIo() {
     assertThrows(UncheckedIOException.class, () -> writer.write("Pre-lab",
         "<pre>hi</pre>", dir.resolve("out").toString() + "\0.pdf"));
