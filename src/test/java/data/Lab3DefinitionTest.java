@@ -25,6 +25,7 @@ import entity.LabStep;
 import entity.Mixture;
 import entity.MultiPartStep;
 import entity.Operation;
+import entity.PasteurPipette;
 import entity.Range;
 import entity.Scale;
 import entity.StepStatus;
@@ -583,6 +584,34 @@ class Lab3DefinitionTest {
         "")));
     assertTrue(b1.expects(new Action(ActionKind.USE, "test_tube-1", null, 0, Operation.STIR,
         "")));
+  }
+
+  @Test
+  void b1ATwentyFirstDropOfHclIsFlagged() {
+    Vessel testTube = testTube();
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B1)), List.of(new AmountRule()),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    testTube.getMixture().add(Substances.HCL, 21 * StockBottle.DROP_ML);
+    lab.record(new Action(ActionKind.ADD, "hcl_bottle-1", testTube.getId(),
+        StockBottle.DROP_ML, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("That's too much: 21 drops, and the most is 20 drops. Undo and add fewer.",
+        lab.message());
+  }
+
+  @Test
+  void b1StirringWithAUsedMixingPipetteAsksForTheStirRod() {
+    Vessel testTube = testTube();
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B1)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    PasteurPipette pipette = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    pipette.markMixing("conical_tube-1");          // it mixed the conical tube in A5-A9
+    lab.getBench().addItem(pipette, new Vec2(0, 0));
+    lab.record(new Action(ActionKind.MIX, pipette.getId(), testTube.getId(), 5, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Use the glass stir rod.", lab.message());   // not "Use a new pipette to mix."
   }
 
   // ----- B2: the ice bath and the filtration setup -----

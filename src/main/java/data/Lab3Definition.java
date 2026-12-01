@@ -33,6 +33,7 @@ import entity.PrecipitateStep;
 import entity.Range;
 import entity.RecordField;
 import entity.SeparateLayersStep;
+import entity.StirRodRule;
 import entity.Substances;
 import entity.TareRule;
 import entity.TimerStep;
@@ -94,7 +95,7 @@ public final class Lab3Definition {
     return List.of(new EarlyHclRule(9), new WrongTargetRule(),
         new LabelRule(), new EtherInWaterCylinderRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),
-        new CrossContaminationRule(),
+        new StirRodRule(), new CrossContaminationRule(),
         new AmountRule(), new OrderRule());
   }
 
