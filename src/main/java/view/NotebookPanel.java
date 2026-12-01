@@ -65,7 +65,6 @@ class NotebookPanel extends JPanel {
     STYLE_TAGS.put(StyleConstants.StrikeThrough, "s");
   }
 
-  // TODO: clear the notes on Reset.
   final JTextPane text = new JTextPane() {
     @Override
     protected void paintComponent(Graphics graphics) {

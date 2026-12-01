@@ -39,6 +39,7 @@ class InstructionPanel extends JPanel {
       ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
   private final JTextArea instruction = new JTextArea();
   private final JTextArea banner = new JTextArea();
+  private final JLabel recovery = new JLabel();
 
   /** Builds an empty manual. */
   InstructionPanel() {
@@ -62,6 +63,9 @@ class InstructionPanel extends JPanel {
     plain(banner);
     banner.setOpaque(true);
     banner.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+    recovery.setFont(Theme.bold(Theme.BODY_SIZE_SMALL + 1f));
+    recovery.setForeground(DONE_GREEN);
+    recovery.setAlignmentX(Component.LEFT_ALIGNMENT);
   }
 
   private static void plain(JTextArea area) {
@@ -82,10 +86,12 @@ class InstructionPanel extends JPanel {
    * @param text what the student is asked to do now
    * @param message the hint or mistake to show under it, or "" for none
    * @param status INCOMPLETE, COMPLETE or MISTAKE
+   * @param percentRecovery the B6 % recovery, e.g. "75.0%", or "" until the product is weighed
    */
   void showStep(int stepIndex, List<String> stepTitles, String text, String message,
-      String status) {
+      String status, String percentRecovery) {
     instruction.setText(text);
+    recovery.setText(percentRecovery.isEmpty() ? "" : "% recovery: " + percentRecovery);
     banner.setText(message);
     banner.setVisible(!message.isEmpty());
     if ("MISTAKE".equals(status)) {
@@ -136,6 +142,10 @@ class InstructionPanel extends JPanel {
     card.add(title);
     card.add(Box.createVerticalStrut(6));
     card.add(fitted(instruction, TEXT_WIDTH));
+    if (!recovery.getText().isEmpty()) {
+      card.add(Box.createVerticalStrut(10));
+      card.add(recovery);
+    }
     if (banner.isVisible()) {
       card.add(Box.createVerticalStrut(10));
       card.add(fitted(banner, TEXT_WIDTH));
@@ -190,6 +200,10 @@ class InstructionPanel extends JPanel {
 
   String getBannerText() {
     return banner.getText();
+  }
+
+  String getRecoveryText() {
+    return recovery.getText();
   }
 
   /** A green circle with a white tick, for a finished step. */

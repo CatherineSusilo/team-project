@@ -29,6 +29,7 @@ public class LabViewModel {
   private List<ItemState> items = List.of();
   private double waitMinutes;
   private String meltingRange = "";
+  private String percentRecovery = "";
 
   /**
    * Replaces everything the screen shows.
@@ -48,6 +49,7 @@ public class LabViewModel {
     this.trayTemplates = List.copyOf(state.getTrayTemplates());
     this.waitMinutes = state.getWaitMinutes();
     this.meltingRange = state.getMeltingRange() == null ? "" : state.getMeltingRange();
+    this.percentRecovery = state.getPercentRecovery() == null ? "" : state.getPercentRecovery();
     List<ItemState> shown = new ArrayList<>();
     for (ItemData item : state.getItems()) {
       shown.add(new ItemState(item.getId(), item.getType(), item.getLabel(), item.getX(),
@@ -126,6 +128,10 @@ public class LabViewModel {
 
   public String getMeltingRange() {
     return meltingRange;
+  }
+
+  public String getPercentRecovery() {
+    return percentRecovery;
   }
 
   public double getWaitMinutes() {

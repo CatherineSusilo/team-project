@@ -7,6 +7,7 @@ import entity.ItemTemplates;
 import entity.Lab;
 import entity.LabItem;
 import entity.Vec2;
+import java.io.UncheckedIOException;
 import java.util.Optional;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateMapper;
@@ -47,7 +48,12 @@ public class SpawnItemInteractor implements SpawnItemInputBoundary {
     LabItem item = factory.create(template.get(), id);
     lab.getBench().addItem(item, new Vec2(in.getX(), in.getY()));
     lab.record(Action.spawn(id));
-    dataAccess.saveLab(lab);
     presenter.prepareSuccessView(new SpawnItemOutputData(LabStateMapper.from(lab)));
+    try {
+      dataAccess.saveLab(lab);
+    } catch (UncheckedIOException e) {
+      // the item is already on the bench; only writing the save file failed, so don't redo it
+      presenter.prepareFailView("Done, but your progress couldn't be saved.");
+    }
   }
 }

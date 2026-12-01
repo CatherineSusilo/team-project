@@ -10,6 +10,8 @@ import entity.Lab;
 import entity.StepStatus;
 import entity.UnknownSample;
 import entity.Vessel;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateData;
@@ -19,6 +21,7 @@ class SpawnItemInteractorTest {
   private static final class FakeDataAccess implements LabDataAccessInterface {
     private final Lab lab = Lab3Definition.create(new UnknownSample('A', ApiType.ASPIRIN));
     private int saves;
+    private boolean failSaves;
 
     @Override
     public Lab getLab() {
@@ -28,6 +31,9 @@ class SpawnItemInteractorTest {
     @Override
     public void saveLab(Lab saved) {
       saves++;
+      if (failSaves) {
+        throw new UncheckedIOException(new IOException("disk full"));
+      }
     }
 
     @Override
@@ -126,5 +132,18 @@ class SpawnItemInteractorTest {
         .execute(new SpawnItemInputData("flux_capacitor", 10, 10));
 
     assertEquals("That isn't needed for this step.", presenter.error);
+  }
+
+  @Test
+  void aFailedSaveStillShowsTheNewItemWithAWarning() {
+    FakeDataAccess dataAccess = onSecondStep();
+    dataAccess.failSaves = true;
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new SpawnItemInteractor(dataAccess, presenter, new ItemFactory())
+        .execute(new SpawnItemInputData("conical_tube", 200, 150));
+
+    assertEquals(2, presenter.state.getItems().size());
+    assertEquals("Done, but your progress couldn't be saved.", presenter.error);
   }
 }
