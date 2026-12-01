@@ -45,8 +45,8 @@ public final class CompletionReport {
     this.dueDate = dueDate;
     this.exportedAt = exportedAt;
     this.quizProgress = quizProgress;
-    this.partTitles = partTitles;
-    this.partProgress = partProgress;
+    this.partTitles = List.copyOf(partTitles);
+    this.partProgress = List.copyOf(partProgress);
     this.batch = batch;
     this.percentRecovery = percentRecovery;
     this.meltingRange = meltingRange;

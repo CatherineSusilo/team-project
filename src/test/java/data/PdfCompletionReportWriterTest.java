@@ -96,6 +96,20 @@ class PdfCompletionReportWriterTest {
     assertThrows(UncheckedIOException.class, () -> writer.write(report, dir.toString()));
   }
 
+  @Test
+  void pathTheSystemRejectsThrowsUncheckedIo() {
+    // Like "Pre-lab 3: Extraction Lab.pdf" on Windows; a NUL is rejected on every system.
+    CompletionReport report = report("Pre-lab", List.of(100, 100, 0), "", "");
+    assertThrows(UncheckedIOException.class,
+        () -> writer.write(report, dir.resolve("out").toString() + "\0.pdf"));
+  }
+
+  @Test
+  void secondLineMarksTheFileAsBinary() throws IOException {
+    String text = write(report("Pre-lab", List.of(100, 100, 0), "", ""));
+    assertTrue(text.startsWith("%PDF-1.4\n%âãÏÓ\n"));
+  }
+
   /** Writes the report and reads it back one char per byte, so offsets match. */
   private String write(CompletionReport report) throws IOException {
     Path file = dir.resolve("out.pdf");

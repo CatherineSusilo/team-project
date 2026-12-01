@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -40,6 +41,9 @@ public class PdfCompletionReportWriter implements CompletionReportWriter {
       Files.write(Path.of(filePath), pdf(page(report).getBytes(WIN_ANSI)));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    } catch (InvalidPathException e) {
+      // A name the system won't allow, like one with ":" on Windows.
+      throw new UncheckedIOException(new IOException(e));
     }
   }
 
@@ -126,6 +130,8 @@ public class PdfCompletionReportWriter implements CompletionReportWriter {
         stream(content));
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     out.writeBytes(ascii("%PDF-1.4\n"));
+    // A comment of bytes over 127, so file transfer tools treat the PDF as binary.
+    out.writeBytes(new byte[] {'%', (byte) 0xE2, (byte) 0xE3, (byte) 0xCF, (byte) 0xD3, '\n'});
     List<Integer> offsets = new ArrayList<>();
     for (int i = 0; i < objects.size(); i++) {
       offsets.add(out.size());
