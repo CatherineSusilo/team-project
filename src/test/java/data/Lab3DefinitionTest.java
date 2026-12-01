@@ -12,6 +12,7 @@ import entity.AmountRule;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
+import entity.CheckStep;
 import entity.ChemistryEngine;
 import entity.ClampStand;
 import entity.FiltrationFlask;
@@ -35,6 +36,7 @@ import entity.UnknownSample;
 import entity.VacuumTap;
 import entity.Vec2;
 import entity.Vessel;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -895,6 +897,51 @@ class Lab3DefinitionTest {
     assertEquals(StepStatus.MISTAKE, lab.status());
     assertEquals("Too much ether dissolves your product: 4 drops, and the most is 3 drops. "
         + "Undo and add fewer.", lab.message());
+  }
+
+  /** B4 at its real index (12) with every rule, after 12 steps that are already done. */
+  private static Lab onB4WithRules() {
+    List<LabStep> steps = new ArrayList<>();
+    for (int i = 0; i < B4; i++) {
+      steps.add(new CheckStep(i, "done " + i, "", "", List.of(), false, l -> true,
+          a -> true));
+    }
+    steps.add(Lab3Definition.steps().get(B4));
+    Lab lab = new Lab(steps, Lab3Definition.rules(), new Bench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    while (lab.getCurrentIndex() < B4) {
+      lab.advance();
+    }
+    Vessel ether = new Vessel("cylinder-2", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+    ether.getMixture().add(Substances.ETHER, 5);
+    lab.getBench().addItem(ether, new Vec2(0, 0));
+    return lab;
+  }
+
+  @Test
+  void b4IsStepTwelveForTheNewPipetteRule() {
+    assertTrue(Lab3Definition.steps().get(B4).getTitle().startsWith("B4"));
+  }
+
+  @Test
+  void b4ALeftOverPipetteIsFlagged() {
+    Lab lab = onB4WithRules();
+    PasteurPipette old = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    old.markUsed(7);                                              // moved the water in A8
+    lab.getBench().addItem(old, new Vec2(0, 0));
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "cylinder-2", "pipette-1", 0.5, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Use a new, dry pipette.", lab.message());
+  }
+
+  @Test
+  void b4ANewPipetteIsFine() {
+    Lab lab = onB4WithRules();
+    PasteurPipette fresh = new PasteurPipette("pipette-2", new Vec2(0, 0));
+    fresh.markUsed(B4);                                           // what drawing the ether does
+    lab.getBench().addItem(fresh, new Vec2(0, 0));
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "cylinder-2", "pipette-2", 0.5, null, ""));
+    assertEquals(StepStatus.INCOMPLETE, lab.status());
   }
 
   @Test

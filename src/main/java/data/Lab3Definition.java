@@ -26,6 +26,7 @@ import entity.MistakeRule;
 import entity.MixStep;
 import entity.Mixture;
 import entity.MultiPartStep;
+import entity.NewPipetteRule;
 import entity.Operation;
 import entity.OrderRule;
 import entity.Phase;
@@ -90,8 +91,8 @@ public final class Lab3Definition {
    * @return the mistake rules
    */
   public static List<MistakeRule> rules() {
-    // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8).
-    return List.of(new EarlyHclRule(9), new WrongTargetRule(),
+    // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); B4 is step 12.
+    return List.of(new EarlyHclRule(9), new WrongTargetRule(), new NewPipetteRule(12),
         new LabelRule(), new EtherInWaterCylinderRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),
         new CrossContaminationRule(),
