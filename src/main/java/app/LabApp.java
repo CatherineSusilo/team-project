@@ -2,6 +2,7 @@ package app;
 
 import adapter.controller.AnswerCheckpointController;
 import adapter.controller.CheckQuizController;
+import adapter.controller.ExportCompletionController;
 import adapter.controller.GuessUnknownController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.MoveItemController;
@@ -19,6 +20,7 @@ import adapter.controller.UseItemController;
 import adapter.controller.WaitController;
 import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
+import adapter.presenter.ExportCompletionPresenter;
 import adapter.presenter.GuessUnknownPresenter;
 import adapter.presenter.LoadDashboardPresenter;
 import adapter.presenter.MoveItemPresenter;
@@ -40,6 +42,7 @@ import adapter.viewmodel.DashboardViewModel;
 import adapter.viewmodel.LabViewModel;
 import adapter.viewmodel.QuizViewModel;
 import data.JsonLabDataAccessObject;
+import data.PdfCompletionReportWriter;
 import data.PubChemCompoundDataAccessObject;
 import data.RandomChoiceOrderer;
 import entity.AcidBaseRule;
@@ -59,6 +62,7 @@ import javax.swing.SwingUtilities;
 import usecase.LabStateMapper;
 import usecase.answercheckpoint.AnswerCheckpointInteractor;
 import usecase.checkquiz.CheckQuizInteractor;
+import usecase.exportcompletion.ExportCompletionInteractor;
 import usecase.guessunknown.GuessUnknownInteractor;
 import usecase.loaddashboard.LoadDashboardInteractor;
 import usecase.moveitem.MoveItemInteractor;
@@ -102,6 +106,9 @@ public class LabApp {
             new RandomChoiceOrderer(new Random())));
     SaveNotebookController saveNotebookController = new SaveNotebookController(
         new SaveNotebookInteractor(dataAccess, new SaveNotebookPresenter(dashboardViewModel)));
+    ExportCompletionController exportCompletionController = new ExportCompletionController(
+        new ExportCompletionInteractor(dataAccess, dataAccess, new PdfCompletionReportWriter(),
+            new ExportCompletionPresenter(dashboardViewModel), Clock.systemDefaultZone()));
 
     QuizViewModel quizViewModel = new QuizViewModel();
     CheckQuizController checkQuizController = new CheckQuizController(
@@ -172,7 +179,8 @@ public class LabApp {
       labView.setWait(waitController);
       labView.setGuessUnknown(guessUnknownController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
-          saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
+          saveNotebookController, resetModuleController, exportCompletionController, quizView,
+          compoundSearchView, page -> {
             frame.setContentPane(page);
             frame.getRootPane().revalidate();
             frame.getRootPane().repaint();
