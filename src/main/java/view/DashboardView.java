@@ -1,6 +1,7 @@
 package view;
 
 import adapter.controller.ExportCompletionController;
+import adapter.controller.ExportNotebookController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.ResetModuleController;
 import adapter.controller.SaveNotebookController;
@@ -45,6 +46,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
   private final SaveNotebookController saveNotebook;
   private final ResetModuleController resetModule;
   private final ExportCompletionController exportCompletion;
+  private final ExportNotebookController exportNotebook;
   private final LabView labView;
   private final QuizView quizView;
   private final CompoundSearchView compoundSearch;
@@ -69,10 +71,10 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
    */
   public DashboardView(DashboardViewModel viewModel, LoadDashboardController loadDashboard,
       SaveNotebookController saveNotebook, ResetModuleController resetModule,
-      ExportCompletionController exportCompletion, QuizView quizView,
-      CompoundSearchView compoundSearch, Consumer<Container> showPage) {
-    this(viewModel, loadDashboard, saveNotebook, resetModule, exportCompletion, quizView,
-        compoundSearch, showPage, null);
+      ExportCompletionController exportCompletion, ExportNotebookController exportNotebook,
+      QuizView quizView, CompoundSearchView compoundSearch, Consumer<Container> showPage) {
+    this(viewModel, loadDashboard, saveNotebook, resetModule, exportCompletion, exportNotebook,
+        quizView, compoundSearch, showPage, null);
   }
 
   /**
@@ -90,8 +92,9 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
    */
   public DashboardView(DashboardViewModel viewModel, LoadDashboardController loadDashboard,
       SaveNotebookController saveNotebook, ResetModuleController resetModule,
-      ExportCompletionController exportCompletion, QuizView quizView,
-      CompoundSearchView compoundSearch, Consumer<Container> showPage, LabView labView) {
+      ExportCompletionController exportCompletion, ExportNotebookController exportNotebook,
+      QuizView quizView, CompoundSearchView compoundSearch, Consumer<Container> showPage,
+      LabView labView) {
     super(new BorderLayout());
     this.labView = labView;
     this.viewModel = viewModel;
@@ -99,6 +102,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     this.saveNotebook = saveNotebook;
     this.resetModule = resetModule;
     this.exportCompletion = exportCompletion;
+    this.exportNotebook = exportNotebook;
     this.quizView = quizView;
     this.compoundSearch = compoundSearch;
     this.showPage = showPage;
@@ -194,7 +198,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
           JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
         return;
       }
-      file = choosePdf(file);
+      file = choosePdf(this, file);
       if (file == null) {
         return;
       }
@@ -209,19 +213,39 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     }
   }
 
+  /**
+   * Saves a notebook as a PDF, as shown in the notebook popup. Its dialogs go over the popup.
+   */
+  private void exportNotebook(String title, String html) {
+    Component parent = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+    File file = choosePdf(parent,
+        new File(title.replaceAll("[^A-Za-z0-9]+", "-") + "-notebook.pdf"));
+    if (file == null) {
+      return;
+    }
+    exportNotebook.execute(title, html, file.getPath());
+    if (viewModel.getMessage().isEmpty()) {
+      JOptionPane.showMessageDialog(parent, "Saved " + file.getName() + ".", "PDF exported",
+          JOptionPane.INFORMATION_MESSAGE);
+    } else {
+      JOptionPane.showMessageDialog(parent, viewModel.getMessage(), "PDF not exported",
+          JOptionPane.WARNING_MESSAGE);
+    }
+  }
+
   /** Asks where to save the PDF, adding ".pdf" if needed; null if the student cancels. */
-  private File choosePdf(File suggested) {
+  private File choosePdf(Component parent, File suggested) {
     JFileChooser chooser = new JFileChooser();
     chooser.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
     chooser.setSelectedFile(suggested);
-    if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+    if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
       return null;
     }
     File file = chooser.getSelectedFile();
     if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
       file = new File(file.getParentFile(), file.getName() + ".pdf");
     }
-    if (file.exists() && JOptionPane.showConfirmDialog(this,
+    if (file.exists() && JOptionPane.showConfirmDialog(parent,
         file.getName() + " already exists. Replace it?", "Replace file",
         JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
       return null;
@@ -263,7 +287,8 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         notebooks.put(module.getTitle(), module.getNotebook());
       }
     }
-    NotebookListPanel list = new NotebookListPanel(notebooks, this::trySaveNotebook);
+    NotebookListPanel list = new NotebookListPanel(notebooks, this::trySaveNotebook,
+        this::exportNotebook);
     JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Your Lab Notebooks",
         Dialog.ModalityType.APPLICATION_MODAL);
     dialog.setContentPane(list);

@@ -8,6 +8,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -18,13 +19,15 @@ import javax.swing.SwingConstants;
 /**
  * The dashboard's View Lab Notebook popup: one row per module's notebook. Clicking a row opens
  * that notebook to read and edit, and "← All notebooks" goes back to the list. Leaving a
- * notebook saves it if it changed; if that fails, the notebook stays open.
+ * notebook saves it if it changed; if that fails, the notebook stays open. An open notebook's
+ * "Export as PDF" exports it as shown, without saving it.
  */
 class NotebookListPanel extends JPanel {
   private static final Color ROW = new Color(0xF5F5F5);
   /** Module title -> its notes as HTML, kept current as notebooks are saved. */
   private final Map<String, String> notebooks;
   private final BiPredicate<String, String> onSave;
+  private final BiConsumer<String, String> onExport;
   private String openModule;
   private NotebookPanel openNotebook;
 
@@ -34,11 +37,14 @@ class NotebookListPanel extends JPanel {
    * @param notebooks each module's title and its saved notes as HTML, in display order
    * @param onSave saves a module's notes, given its title and the notes as HTML, and says
    *     whether that worked
+   * @param onExport exports a module's notes as a PDF, given its title and the notes as HTML
    */
-  NotebookListPanel(Map<String, String> notebooks, BiPredicate<String, String> onSave) {
+  NotebookListPanel(Map<String, String> notebooks, BiPredicate<String, String> onSave,
+      BiConsumer<String, String> onExport) {
     super(new BorderLayout(0, 16));
     this.notebooks = new LinkedHashMap<>(notebooks);
     this.onSave = onSave;
+    this.onExport = onExport;
     setBackground(Color.WHITE);
     setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
     setPreferredSize(new Dimension(480, 600));
@@ -85,7 +91,18 @@ class NotebookListPanel extends JPanel {
     openModule = module;
     openNotebook = new NotebookPanel();
     openNotebook.setHtml(notebooks.get(module));
-    show(top, openNotebook);
+    NotebookPanel notebook = openNotebook;
+    JButton export = Theme.linkButton("Export as PDF", Theme.GREEN);
+    export.addActionListener(event -> onExport.accept(module, notebook.getHtml()));
+    // Under the notebook, so a long module title can't run into it.
+    JPanel exportRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    exportRow.setOpaque(false);
+    exportRow.add(export);
+    JPanel body = new JPanel(new BorderLayout(0, 12));
+    body.setOpaque(false);
+    body.add(openNotebook, BorderLayout.CENTER);
+    body.add(exportRow, BorderLayout.SOUTH);
+    show(top, body);
   }
 
   /**

@@ -22,7 +22,7 @@ class NotebookListPanelTest {
     Map<String, String> notebooks = new LinkedHashMap<>();
     notebooks.put("Pre-lab 3", "");
     notebooks.put("Lab 4", "");
-    NotebookListPanel panel = new NotebookListPanel(notebooks, (title, html) -> true);
+    NotebookListPanel panel = new NotebookListPanel(notebooks, (title, html) -> true, (title, html) -> { });
     assertTrue(texts(panel).containsAll(List.of("Your Lab Notebooks", "Pre-lab 3", "Lab 4")));
     assertNull(find(panel, NotebookPanel.class));
 
@@ -37,7 +37,7 @@ class NotebookListPanelTest {
 
   @Test
   void noModulesShowsAMessage() {
-    List<String> texts = texts(new NotebookListPanel(Map.of(), (title, html) -> true));
+    List<String> texts = texts(new NotebookListPanel(Map.of(), (title, html) -> true, (title, html) -> { }));
     assertTrue(texts.contains("No notebooks yet. Your notebook starts when you begin the lab."));
     assertEquals(2, texts.size(), "just the heading and the message");
   }
@@ -48,7 +48,7 @@ class NotebookListPanelTest {
     saved.text.setText("mass 0.52 g");
     List<String> saves = new ArrayList<>();
     NotebookListPanel panel = new NotebookListPanel(Map.of("Pre-lab 3", saved.getHtml()),
-        (title, html) -> saves.add(title + "=" + html));
+        (title, html) -> saves.add(title + "=" + html), (title, html) -> { });
 
     button(panel, "Pre-lab 3").doClick();
     NotebookPanel notebook = find(panel, NotebookPanel.class);
@@ -76,7 +76,7 @@ class NotebookListPanelTest {
     NotebookListPanel panel = new NotebookListPanel(Map.of("Pre-lab 3", ""), (title, html) -> {
       saves.add(html);
       return works[0];
-    });
+    }, (title, html) -> { });
     button(panel, "Pre-lab 3").doClick();
     find(panel, NotebookPanel.class).text.setText("mass 0.61 g");
 
@@ -88,6 +88,23 @@ class NotebookListPanelTest {
     button(panel, "← All notebooks").doClick();
     assertNull(find(panel, NotebookPanel.class));
     assertEquals(2, saves.size(), "saved on the second try");
+  }
+
+  @Test
+  void exportSendsWhatIsOnScreen() {
+    List<String> exports = new ArrayList<>();
+    List<String> saves = new ArrayList<>();
+    NotebookListPanel panel = new NotebookListPanel(Map.of("Pre-lab 3", ""),
+        (title, html) -> saves.add(html), (title, html) -> exports.add(title + "=" + html));
+    assertNull(button(panel, "Export as PDF"), "only an open notebook can be exported");
+
+    button(panel, "Pre-lab 3").doClick();
+    find(panel, NotebookPanel.class).text.setText("mass 0.61 g");
+    button(panel, "Export as PDF").doClick();
+    assertEquals(1, exports.size());
+    assertTrue(exports.get(0).startsWith("Pre-lab 3=") && exports.get(0).contains("0.61"),
+        "the edit, before it's saved");
+    assertEquals(List.of(), saves, "exporting doesn't save");
   }
 
   private static <T> T find(Container root, Class<T> type) {
