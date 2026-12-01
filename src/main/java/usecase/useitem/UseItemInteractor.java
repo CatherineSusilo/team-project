@@ -189,6 +189,11 @@ public class UseItemInteractor implements UseItemInputBoundary {
   // LABEL_PEAK (B8): name the bond behind one peak. The target is the peak's wavenumber, e.g.
   // "1750", and the text is the label. A wrong label gets a hint and isn't recorded (like B7).
   private void labelPeak(Lab lab, UseItemInputData in) {
+    LabItem item = lab.getBench().getItem(in.getItemId());
+    if (item == null || item.getType() != ItemType.IR_SPECTROMETER) {
+      presenter.prepareFailView("Use the IR spectrometer.");   // peaks are on its screen
+      return;
+    }
     List<Peak> peaks = lab.getRecord().getPeaks();
     if (peaks.isEmpty()) {
       presenter.prepareFailView("Scan the sample first.");
@@ -218,20 +223,29 @@ public class UseItemInteractor implements UseItemInputBoundary {
   // SKIP (B8): skip an optional step. It isn't a bench action, so no step or mistake rule sees
   // it. B8 is the last step, so nothing moves; what Skip IR leads to is up to the screen.
   private void skip(Lab lab) {
-    int before = lab.getCurrentIndex();
+    final int before = lab.getCurrentIndex();
     if (!lab.skip()) {
       presenter.prepareFailView("Only optional steps can be skipped.");
       return;
     }
     presenter.prepareSuccessView(new UseItemOutputData(LabStateMapper.from(lab)));
+    // the skip already happened; a failed write is only reported, never redone. Each call is
+    // tried on its own, so a failed saveLab still leaves the new step's marker (like Next).
+    boolean saved = true;
     try {
       dataAccess.saveLab(lab);
-      if (lab.getCurrentIndex() != before) {
+    } catch (UncheckedIOException e) {
+      saved = false;
+    }
+    if (lab.getCurrentIndex() != before) {
+      try {
         // the bench as the new step starts, so Prev can come back to exactly this
         dataAccess.markStepStart(lab.getCurrentIndex());
+      } catch (UncheckedIOException e) {
+        saved = false;
       }
-    } catch (UncheckedIOException e) {
-      // the skip already happened; only writing the save file failed, so don't redo it
+    }
+    if (!saved) {
       presenter.prepareFailView("Done, but your progress couldn't be saved.");
     }
   }

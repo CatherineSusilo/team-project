@@ -40,4 +40,12 @@ class IrSpectrometerTest {
   void noSampleShowsNoPeaks() {
     assertTrue(spectrometer.scan(null).isEmpty());
   }
+
+  @Test
+  void dissolvedDrugShowsNoPeaks() {
+    sample.add(Substances.ETHER, 2);
+    sample.add(Substances.ASPIRIN, 0.15);
+    sample.mix(Mixture.FULL_MIX);                        // the aspirin dissolves in the ether
+    assertTrue(spectrometer.scan(sample).isEmpty());
+  }
 }

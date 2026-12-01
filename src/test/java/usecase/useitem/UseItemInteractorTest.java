@@ -11,6 +11,7 @@ import entity.AcidBaseRule;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
+import entity.CheckStep;
 import entity.ClampStand;
 import entity.FiltrationFlask;
 import entity.IrSpectrometer;
@@ -28,6 +29,7 @@ import entity.Vec2;
 import entity.Vessel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.ItemData;
@@ -62,6 +64,7 @@ class UseItemInteractorTest {
     private int snapshots;
     private int saves;
     private boolean diskFull;                              // saving to the file fails
+    private final List<Integer> marked = new ArrayList<>();
 
     FakeLab() {
       addVessel(new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6));
@@ -112,6 +115,7 @@ class UseItemInteractorTest {
 
     @Override
     public void markStepStart(int index) {
+      marked.add(index);
     }
 
     @Override
@@ -505,6 +509,15 @@ class UseItemInteractorTest {
   }
 
   @Test
+  void labellingNeedsTheSpectrometer() {
+    scanned();
+    interactor.execute(new UseItemInputData("glass", Operation.LABEL_PEAK, "1750",
+        "C=O (ester)"));
+    assertEquals("Use the IR spectrometer.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+  }
+
+  @Test
   void labellingNeedsAScanAPeakAndALabel() {
     spectrometerWithSample(0.15);
     interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", "C=O (ester)"));
@@ -554,5 +567,18 @@ class UseItemInteractorTest {
     }
     assertNull(error);
     assertTrue(bench.lab.getCompletedSteps().contains(0));   // the IR row reads 100%
+  }
+
+  @Test
+  void skippingAMiddleStepStillMarksTheNextStepWhenSavingFails() {
+    CheckStep optional = new CheckStep(0, "Optional", "", "", List.of(), true, lab -> false,
+        action -> true);
+    bench.lab = new Lab(List.of(optional, Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    bench.diskFull = true;
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));
+    assertEquals(1, bench.lab.getCurrentIndex());
+    assertEquals(List.of(1), bench.marked);                // Prev and Undo still stop here
+    assertEquals("Done, but your progress couldn't be saved.", error);
   }
 }
