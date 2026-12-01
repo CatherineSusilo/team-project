@@ -54,6 +54,13 @@ class TransferRouterTest {
   }
 
   @Test
+  void coldAndCoveredShowInTheCaption() {
+    ItemState cold = new ItemState("x-1", "CONICAL_TUBE", "x", 0, 0, List.of(), List.of(),
+        false, false, true, true, "", 7.0);
+    assertEquals("cold, covered", TransferRouter.contentsOf(cold));
+  }
+
+  @Test
   void contentsAreDescribedInWords() {
     ItemState tube = filled("CONICAL_TUBE", List.of("ORGANIC", "AQUEOUS"), List.of(4.0, 2.0),
         true);

@@ -22,6 +22,7 @@ class BenchPanel extends JPanel {
 
   private static final Color HOOD = new Color(0xE4E7EC);
   private static final Color DARK = new Color(0x3A3A3A);
+  private static final Color EMULSION = new Color(0xE8E2C8);
   private static final int HEADER_HEIGHT = 34;
   private static final int MAX_SIZE = 110;
   private static final int BOX_SIZE = 70;
@@ -225,6 +226,7 @@ class BenchPanel extends JPanel {
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
       drawThing(g, templateOf(item), item.getLabel(), x, y, 1f);
+      drawLayers(g, item, x, y);
       drawContents(g, item, x, y);
     }
     if (ghostTemplate != null && ghostCentre != null) {
@@ -254,6 +256,48 @@ class BenchPanel extends JPanel {
     g.setStroke(new java.awt.BasicStroke(1f));
     g.setColor(DARK);
     g.fillRect(0, getHeight() - 6, getWidth(), 6);
+  }
+
+  /** A thin stacked bar beside the item: ether on top, water below, solid at the bottom. */
+  private static void drawLayers(Graphics2D g, ItemState item, int cx, int cy) {
+    double total = TransferRouter.volumeOf(item);
+    if (total <= 0) {
+      return;
+    }
+    Dimension size = sizeOf(templateOf(item));
+    int barHeight = Math.max(20, size.height / 2);
+    int left = cx + size.width / 2 + 4;
+    int bottom = cy + barHeight / 2;
+    int used = 0;
+    if (!item.isSettled()) {
+      // One cloudy colour until the layers have separated.
+      g.setColor(EMULSION);
+      g.fillRect(left, bottom - barHeight, 8, barHeight);
+      g.setColor(Color.DARK_GRAY);
+      g.drawRect(left, bottom - barHeight, 8, barHeight);
+      return;
+    }
+    for (int i = 0; i < item.getLayerPhases().size(); i++) {
+      double volume = item.getLayerVolumes().get(i);
+      int height = (int) Math.round(barHeight * volume / total);
+      g.setColor(layerColour(item.getLayerPhases().get(i)));
+      g.fillRect(left, bottom - used - height, 8, height);
+      used += height;
+    }
+    g.setColor(Color.DARK_GRAY);
+    g.drawRect(left, bottom - barHeight, 8, barHeight);
+  }
+
+  /** The colour a layer is drawn in; the bottom layer comes first in the item's lists. */
+  static Color layerColour(String phase) {
+    switch (phase) {
+      case "ORGANIC":
+        return new Color(0xF2C94C);
+      case "AQUEOUS":
+        return new Color(0x6FB7E9);
+      default:
+        return new Color(0xCFCFCF);
+    }
   }
 
   /** A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". */
