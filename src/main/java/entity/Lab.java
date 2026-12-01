@@ -158,6 +158,23 @@ public class Lab {
   }
 
   /**
+   * Skips the current step, only if it is optional (B8). It isn't marked complete. If there's a
+   * step after it, the lab moves on; on the last step there's nowhere to go, so nothing changes.
+   *
+   * @return true if the step could be skipped
+   */
+  public boolean skip() {
+    if (!currentStep().isOptional()) {
+      return false;
+    }
+    if (hasNextStep()) {
+      currentIndex++;
+      standingMistake = null;   // a mistake on the skipped step doesn't follow the student
+    }
+    return true;
+  }
+
+  /**
    * Moves back one step, which is always allowed. The step moved back to, and every later
    * one, count as not done until the student does them again.
    *

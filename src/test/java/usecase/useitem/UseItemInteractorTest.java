@@ -27,6 +27,7 @@ import entity.Vec2;
 import entity.Vessel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.ItemData;
 import usecase.LabDataAccessInterface;
@@ -54,7 +55,7 @@ class UseItemInteractorTest {
 
   /** A lab whose bench has tubes, the ether cylinder, a beaker holding the tube, and the scale. */
   private static class FakeLab implements LabDataAccessInterface {
-    private final Lab lab = new Lab(Lab3Definition.steps(), new Bench(),
+    private Lab lab = new Lab(Lab3Definition.steps(), new Bench(),
         new UnknownSample('A', ApiType.ASPIRIN));
     private final Scale scale = new Scale("scale", new Vec2(0, 0));
     private int snapshots;
@@ -516,5 +517,26 @@ class UseItemInteractorTest {
     interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", " "));
     assertEquals("Pick a label for the peak.", error);
     assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+  }
+
+  @Test
+  void skipOnlyWorksOnAnOptionalStep() {
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));   // A1 isn't optional
+    assertEquals("Only optional steps can be skipped.", error);
+    assertEquals(0, bench.lab.getCurrentIndex());
+    assertEquals(0, bench.saves);
+  }
+
+  @Test
+  void skippingB8LeavesItNotDone() {
+    // just B8, the last step, on the same bench
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));
+    assertNull(error);
+    assertNotNull(output);
+    assertEquals(0, bench.lab.getCurrentIndex());                 // nowhere to go after B8
+    assertTrue(bench.lab.getCompletedSteps().isEmpty());          // the IR row stays at 0%
+    assertEquals(1, bench.saves);
   }
 }

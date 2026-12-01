@@ -25,9 +25,9 @@ import usecase.LabStateMapper;
  * Does something to one item: writes its label (LABEL), covers it (COVER), zeroes the scale
  * (TARE), puts filter paper in the funnel (ADD_PAPER), turns the vacuum on/off (VACUUM_ON /
  * VACUUM_OFF), stirs a tube (STIR), measures the melting point (START), scans the IR spectrum
- * (SCAN) or labels one of its peaks (LABEL_PEAK). It doesn't judge whether a container's label
- * is right; the step checks that (A2: CheckStep with labelMatches). A peak label is judged here,
- * like B7's guess: a wrong one isn't recorded.
+ * (SCAN), labels one of its peaks (LABEL_PEAK) or skips an optional step (SKIP). It doesn't
+ * judge whether a container's label is right; the step checks that (A2: CheckStep with
+ * labelMatches). A peak label is judged here, like B7's guess: a wrong one isn't recorded.
  */
 public class UseItemInteractor implements UseItemInputBoundary {
   private final LabDataAccessInterface dataAccess;
@@ -69,8 +69,10 @@ public class UseItemInteractor implements UseItemInputBoundary {
       scan(lab, in);
     } else if (in.getOperation() == Operation.LABEL_PEAK) {
       labelPeak(lab, in);
+    } else if (in.getOperation() == Operation.SKIP) {
+      skip(lab);
     } else {
-      // SKIP and CONFIRM get handled with their tickets
+      // CONFIRM gets handled with its ticket
       presenter.prepareFailView("That doesn't work yet.");
     }
   }
@@ -211,6 +213,27 @@ public class UseItemInteractor implements UseItemInputBoundary {
     dataAccess.pushSnapshot();
     lab.getRecord().setPeakLabel(peak.getWavenumber(), label);
     finish(lab, in);
+  }
+
+  // SKIP (B8): skip an optional step. It isn't a bench action, so no step or mistake rule sees
+  // it. B8 is the last step, so nothing moves; what Skip IR leads to is up to the screen.
+  private void skip(Lab lab) {
+    int before = lab.getCurrentIndex();
+    if (!lab.skip()) {
+      presenter.prepareFailView("Only optional steps can be skipped.");
+      return;
+    }
+    presenter.prepareSuccessView(new UseItemOutputData(LabStateMapper.from(lab)));
+    try {
+      dataAccess.saveLab(lab);
+      if (lab.getCurrentIndex() != before) {
+        // the bench as the new step starts, so Prev can come back to exactly this
+        dataAccess.markStepStart(lab.getCurrentIndex());
+      }
+    } catch (UncheckedIOException e) {
+      // the skip already happened; only writing the save file failed, so don't redo it
+      presenter.prepareFailView("Done, but your progress couldn't be saved.");
+    }
   }
 
   // The peak at this wavenumber (written like "1750"), or null if there isn't one.
