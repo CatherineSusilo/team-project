@@ -14,6 +14,8 @@ import adapter.controller.SpawnItemController;
 import adapter.controller.SubmitQuizController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UndoController;
+import adapter.controller.UseItemController;
+import adapter.controller.WaitController;
 import adapter.presenter.AnswerCheckpointPresenter;
 import adapter.presenter.CheckQuizPresenter;
 import adapter.presenter.LoadDashboardPresenter;
@@ -28,6 +30,8 @@ import adapter.presenter.SpawnItemPresenter;
 import adapter.presenter.SubmitQuizPresenter;
 import adapter.presenter.TransferContentsPresenter;
 import adapter.presenter.UndoPresenter;
+import adapter.presenter.UseItemPresenter;
+import adapter.presenter.WaitPresenter;
 import adapter.viewmodel.CheckpointViewModel;
 import adapter.viewmodel.CompoundViewModel;
 import adapter.viewmodel.DashboardViewModel;
@@ -65,6 +69,8 @@ import usecase.spawnitem.SpawnItemInteractor;
 import usecase.submitquiz.SubmitQuizInteractor;
 import usecase.transfercontents.TransferContentsInteractor;
 import usecase.undo.UndoInteractor;
+import usecase.useitem.UseItemInteractor;
+import usecase.wait.WaitInteractor;
 import view.CheckpointView;
 import view.CompoundSearchView;
 import view.DashboardView;
@@ -119,6 +125,10 @@ public class LabApp {
     TransferContentsController transferContentsController = new TransferContentsController(
         new TransferContentsInteractor(dataAccess, new TransferContentsPresenter(labViewModel),
             new ChemistryEngine(List.of(new AcidBaseRule()))));
+    UseItemController useItemController = new UseItemController(
+        new UseItemInteractor(dataAccess, new UseItemPresenter(labViewModel)));
+    WaitController waitController = new WaitController(
+        new WaitInteractor(dataAccess, new WaitPresenter(labViewModel)));
     UndoController undoController = new UndoController(
         new UndoInteractor(dataAccess, new UndoPresenter(labViewModel)));
     ResetModuleController resetModuleController = new ResetModuleController(
@@ -153,6 +163,8 @@ public class LabApp {
           moveItemController, checkpointView);
       labView.setOnUndo(undoController::execute);
       labView.setTransferContents(transferContentsController);
+      labView.setUseItem(useItemController);
+      labView.setWait(waitController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, quizView, compoundSearchView, page -> {
             frame.setContentPane(page);

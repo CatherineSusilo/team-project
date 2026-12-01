@@ -588,6 +588,34 @@ class Lab3DefinitionTest {
         "")));
   }
 
+  @Test
+  void b1ATwentyFirstDropOfHclIsFlagged() {
+    Vessel testTube = testTube();
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B1)), List.of(new AmountRule()),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    testTube.getMixture().add(Substances.HCL, 21 * StockBottle.DROP_ML);
+    lab.record(new Action(ActionKind.ADD, "hcl_bottle-1", testTube.getId(),
+        StockBottle.DROP_ML, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("That's too much: 21 drops, and the most is 20 drops. Undo and add fewer.",
+        lab.message());
+  }
+
+  @Test
+  void b1StirringWithAUsedMixingPipetteAsksForTheStirRod() {
+    Vessel testTube = testTube();
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B1)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getBench().addItem(testTube, new Vec2(0, 0));
+    PasteurPipette pipette = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    pipette.markMixing("conical_tube-1");          // it mixed the conical tube in A5-A9
+    lab.getBench().addItem(pipette, new Vec2(0, 0));
+    lab.record(new Action(ActionKind.MIX, pipette.getId(), testTube.getId(), 5, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("Use the glass stir rod.", lab.message());   // not "Use a new pipette to mix."
+  }
+
   // ----- B2: the ice bath and the filtration setup -----
 
   private static final int B2 = 10;
@@ -691,6 +719,23 @@ class Lab3DefinitionTest {
     stand.clamp(flask);
     flask.placeFunnel("funnel-1");                               // no paper
     assertEquals(StepStatus.INCOMPLETE, lab.status());
+  }
+
+  @Test
+  void pouringOntoTheFunnelBeforeThePaperIsInIsFlagged() {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B2)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    for (String templateId : List.of("test_tube", "clamp_stand", "flask", "funnel")) {
+      take(lab, templateId);
+    }
+    ClampStand stand = (ClampStand) lab.getBench().getItem("clamp_stand-1");
+    FiltrationFlask flask = (FiltrationFlask) lab.getBench().getItem("flask-1");
+    stand.clamp(flask);
+    flask.placeFunnel("funnel-1");                               // no paper yet
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "test_tube-1", "funnel-1", 3, null, ""));
+    assertEquals(StepStatus.MISTAKE, lab.status());
+    assertEquals("There's no filter paper, so the solid went through. Undo and add the paper "
+        + "first.", lab.message());                              // not B2's general hint
   }
 
   @Test

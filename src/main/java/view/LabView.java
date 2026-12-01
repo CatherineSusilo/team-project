@@ -4,6 +4,8 @@ import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
+import adapter.controller.UseItemController;
+import adapter.controller.WaitController;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -32,6 +34,12 @@ public class LabView extends JPanel implements PropertyChangeListener {
   private final InstructionPanel instruction = new InstructionPanel();
   private final BenchPanel bench;
   private final DragDropManager manager;
+  private WaitController wait;
+  private final TimerBar timer = new TimerBar(minutes -> {
+    if (waitController() != null) {
+      waitController().execute(minutes);
+    }
+  });
   private final EquipmentPanel tray;
   private final NavBar nav;
   private final CheckpointView checkpoint;
@@ -88,7 +96,10 @@ public class LabView extends JPanel implements PropertyChangeListener {
     manual.setBackground(new Color(0xFBFBFB));
     manual.setPreferredSize(new Dimension(320, 0));
     manual.add(instruction, BorderLayout.CENTER);
-    manual.add(nav, BorderLayout.SOUTH);
+    JPanel bottom = new JPanel(new BorderLayout());
+    bottom.add(timer, BorderLayout.NORTH);
+    bottom.add(nav, BorderLayout.CENTER);
+    manual.add(bottom, BorderLayout.SOUTH);
 
     JLabel reminder = new JLabel("Everything Is Done In The Fume Hood!");
     reminder.setFont(Theme.SANS_REGULAR.deriveFont(Theme.BODY_SIZE));
@@ -119,6 +130,29 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public void setOnExit(Runnable action) {
     this.onExit = action;
+  }
+
+  /**
+   * Turns on the wait bar.
+   *
+   * @param controller lets lab time pass
+   */
+  public void setWait(WaitController controller) {
+    this.wait = controller;
+    redraw();
+  }
+
+  private WaitController waitController() {
+    return wait;
+  }
+
+  /**
+   * Turns on the right-click actions on the bench.
+   *
+   * @param controller carries out an action on one item
+   */
+  public void setUseItem(UseItemController controller) {
+    manager.enableUse(controller, new SwingTransferPrompts(() -> this));
   }
 
   /**
@@ -196,6 +230,11 @@ public class LabView extends JPanel implements PropertyChangeListener {
         viewModel.getInstruction(), viewModel.getMessage(), viewModel.getStatus());
     bench.showItems(viewModel.getItems());
     tray.showTray(viewModel.getTrayTemplates());
+    if (wait != null && viewModel.getWaitMinutes() > 0) {
+      timer.start(viewModel.getWaitMinutes());
+    } else {
+      timer.stop();
+    }
     nav.showLocks(viewModel.isPrevLocked(), viewModel.isNextLocked(), viewModel.getStepIndex(),
         viewModel.getStepCount());
   }

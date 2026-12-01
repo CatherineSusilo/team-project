@@ -12,6 +12,7 @@ import entity.CrossContaminationRule;
 import entity.EarlyHclRule;
 import entity.EtherInAqueousRule;
 import entity.EtherInWaterCylinderRule;
+import entity.FilterPaperRule;
 import entity.FilterStep;
 import entity.FiltrationFlask;
 import entity.ItemFactory;
@@ -34,6 +35,7 @@ import entity.PrecipitateStep;
 import entity.Range;
 import entity.RecordField;
 import entity.SeparateLayersStep;
+import entity.StirRodRule;
 import entity.Substances;
 import entity.TareRule;
 import entity.TimerStep;
@@ -93,9 +95,9 @@ public final class Lab3Definition {
   public static List<MistakeRule> rules() {
     // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); B4 is step 12.
     return List.of(new EarlyHclRule(9), new WrongTargetRule(), new NewPipetteRule(12),
-        new LabelRule(), new EtherInWaterCylinderRule(),
+        new LabelRule(), new EtherInWaterCylinderRule(), new FilterPaperRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),
-        new CrossContaminationRule(),
+        new StirRodRule(), new CrossContaminationRule(),
         new AmountRule(), new OrderRule());
   }
 

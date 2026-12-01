@@ -84,6 +84,15 @@ interface TransferPrompts {
   void drops(String title, String what, int goal, BooleanSupplier addDrop);
 
   /**
+   * Asks for a line of text, e.g. what to write on a label.
+   *
+   * @param title the prompt's title
+   * @param message what is being asked
+   * @return the text, or null if the student cancelled
+   */
+  String text(String title, String message);
+
+  /**
    * Tells the student something, e.g. that there is nothing to draw up.
    *
    * @param message the text
