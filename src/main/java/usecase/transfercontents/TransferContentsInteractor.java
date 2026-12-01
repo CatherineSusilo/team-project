@@ -73,7 +73,7 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       // the pipette becomes this tube's mixing pipette, so it can keep pumping (A5, then A7)
       PasteurPipette pumping = pipetteOf(bench, in.getSourceId());
       if (pumping != null) {
-        pumping.markMixing(in.getTargetId());
+        pumping.markMixing(in.getTargetId(), lab.getCurrentIndex());
       }
       finish(lab, new Action(ActionKind.MIX, in.getSourceId(), in.getTargetId(),
           in.getAmount(), null, ""));
@@ -136,7 +136,7 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       // after checking everything is valid, add the substance to the mixture and return success
       dataAccess.pushSnapshot();
       chemistry.addReagent(target, added, ml);
-      markPipettesUsed(bench, in);                // e.g. a pipette drawing ether (A5)
+      markPipettesUsed(lab, in);                  // e.g. a pipette drawing ether (A5)
       finish(lab, new Action(ActionKind.ADD, in.getSourceId(), in.getTargetId(), ml, null, ""));
       return;
     }
@@ -151,7 +151,7 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       }
       dataAccess.pushSnapshot();
       target.pour(source.drawFromBottom(ml));
-      markPipettesUsed(bench, in);
+      markPipettesUsed(lab, in);
       finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), ml,
           null, ""));
       return;
@@ -191,15 +191,16 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
   }
 
   // A pipette that has touched liquid is used, so the student takes a new one where the lab
-  // manual says to (A5: new pipette for mixing, B4: new dry one for the ether rinse).
-  private void markPipettesUsed(Bench bench, TransferContentsInputData in) {
-    PasteurPipette source = pipetteOf(bench, in.getSourceId());
+  // manual says to (A5: new pipette for mixing, B4: new dry one for the ether rinse). The step
+  // is remembered, so B4 can tell its new pipette from one left over from Task A.
+  private void markPipettesUsed(Lab lab, TransferContentsInputData in) {
+    PasteurPipette source = pipetteOf(lab.getBench(), in.getSourceId());
     if (source != null) {
-      source.markUsed();
+      source.markUsed(lab.getCurrentIndex());
     }
-    PasteurPipette target = pipetteOf(bench, in.getTargetId());
+    PasteurPipette target = pipetteOf(lab.getBench(), in.getTargetId());
     if (target != null) {
-      target.markUsed();
+      target.markUsed(lab.getCurrentIndex());
     }
   }
 

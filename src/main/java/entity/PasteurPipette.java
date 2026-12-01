@@ -14,6 +14,7 @@ public class PasteurPipette extends Vessel {
 
   private boolean clean = true;
   private String mixingTubeId;        // the tube this pipette is mixing (A5, A7), or null
+  private int firstUsedStep;          // the step it was first used in (B4 needs a new one)
 
   /**
    * Creates a new, clean, empty pipette.
@@ -29,8 +30,32 @@ public class PasteurPipette extends Vessel {
     return clean;
   }
 
+  /** Marks it used, in a step before any that needs a new pipette. */
   public void markUsed() {
+    markUsed(0);
+  }
+
+  /**
+   * Marks it used. The first step it's used in is remembered, so a step that needs a new
+   * pipette (B4) can tell one taken out for it from one left over from an earlier step.
+   *
+   * @param stepIndex the step the student is on
+   */
+  public void markUsed(int stepIndex) {
+    if (clean) {
+      firstUsedStep = stepIndex;
+    }
     clean = false;
+  }
+
+  /**
+   * Whether it was used in a step before this one, so it isn't new for this step.
+   *
+   * @param stepIndex the step the student is on
+   * @return true if it was already used before this step
+   */
+  public boolean wasUsedBefore(int stepIndex) {
+    return !clean && firstUsedStep < stepIndex;
   }
 
   /**
@@ -40,10 +65,20 @@ public class PasteurPipette extends Vessel {
    * @param tubeId the tube being mixed
    */
   public void markMixing(String tubeId) {
+    markMixing(tubeId, 0);
+  }
+
+  /**
+   * Records a pump in this tube, on this step (see {@link #markMixing(String)}).
+   *
+   * @param tubeId the tube being mixed
+   * @param stepIndex the step the student is on
+   */
+  public void markMixing(String tubeId, int stepIndex) {
     if (clean) {
       mixingTubeId = tubeId;
     }
-    clean = false;
+    markUsed(stepIndex);
   }
 
   /**

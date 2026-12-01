@@ -427,6 +427,22 @@ class TransferContentsInteractorTest {
   }
 
   @Test
+  void thePipetteRemembersTheStepItWasFirstUsedIn() {
+    interactor.execute(new TransferContentsInputData("etherBottle", "pipette", 2,
+        TransferUnit.ML));                                  // on the first step (0)
+    assertFalse(bench.getPipette("pipette").wasUsedBefore(0));   // new for this step
+    assertTrue(bench.getPipette("pipette").wasUsedBefore(12));   // left over by B4
+  }
+
+  @Test
+  void theMixingPipetteRemembersTheStepItWasFirstUsedIn() {
+    interactor.execute(new TransferContentsInputData("pipette", "conical", 15,
+        TransferUnit.MIXES));
+    assertFalse(bench.getPipette("pipette").wasUsedBefore(0));
+    assertTrue(bench.getPipette("pipette").wasUsedBefore(12));
+  }
+
+  @Test
   void failedTransferLeavesThePipetteClean() {
     interactor.execute(new TransferContentsInputData("fullEtherCylinder", "pipette", 2.5,
         TransferUnit.ML));                                  // won't fit

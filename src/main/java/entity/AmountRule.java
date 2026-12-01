@@ -25,8 +25,8 @@ public final class AmountRule implements MistakeRule {
     if (action.getKind() != ActionKind.ADD && action.getKind() != ActionKind.MOVE_LIQUID) {
       return null;
     }
-    LabItem target = lab.getBench().getItem(action.getTargetId());
-    if (!(target instanceof Vessel)) {
+    Vessel measured = whereItLands(lab, action.getTargetId());
+    if (measured == null) {
       return null;
     }
     // every part the action belongs to is checked against its own substance, so ether poured
@@ -36,9 +36,16 @@ public final class AmountRule implements MistakeRule {
         continue;                                     // its range is grams of the unknown (above)
       }
       Range allowed = step.amountRange();
-      double amount = measure(((Vessel) target).getMixture(), step.amountSubstance());
+      double amount = measure(measured.getMixture(), step.amountSubstance());
       if (amount <= allowed.getHi() + TOLERANCE) {
         continue;
+      }
+      if (isEtherRinse(measured, step.amountSubstance())) {
+        // B4: the ether goes on in drops, and too much of it washes the product away
+        return String.format(Locale.ROOT, "Too much ether dissolves your product: %d drops, "
+            + "and the most is %d drops. Undo and add fewer.",
+            Math.round(amount / StockBottle.DROP_ML),
+            Math.round(allowed.getHi() / StockBottle.DROP_ML));
       }
       if (isReagent(step.amountSubstance())) {
         // Reagents come in drops, so say it in drops: "11 drops, and the most is 10 drops".
@@ -50,6 +57,31 @@ public final class AmountRule implements MistakeRule {
           + "Undo and add less.", amount, allowed.getHi());
     }
     return null;
+  }
+
+  // The vessel the liquid ends up in, or null if there's nothing to measure. A pipette only
+  // carries liquid to where it's measured, so drawing it up is never too much. Liquid poured
+  // onto the Büchner funnel runs through into the flask under it (B3, B4).
+  private static Vessel whereItLands(Lab lab, String targetId) {
+    LabItem target = lab.getBench().getItem(targetId);
+    if (target instanceof PasteurPipette || !(target instanceof Vessel)) {
+      return null;
+    }
+    if (target instanceof BuchnerFunnel) {
+      for (LabItem item : lab.getBench().getItems()) {
+        if (item instanceof FiltrationFlask
+            && targetId.equals(((FiltrationFlask) item).getFunnelId())) {
+          return (FiltrationFlask) item;
+        }
+      }
+      return null;
+    }
+    return (Vessel) target;
+  }
+
+  // B4: ether dropped through the funnel into the flask.
+  private static boolean isEtherRinse(Vessel measured, Substance substance) {
+    return measured.getType() == ItemType.FILTRATION_FLASK && substance == Substances.ETHER;
   }
 
   private static boolean isVial(Lab lab, String itemId) {
