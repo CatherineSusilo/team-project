@@ -117,4 +117,30 @@ class LabStateMapperTest {
     lab.getRecord().setFinalMassG(20.150);                       // 0.150 g of solid
     assertEquals("75.0%", LabStateMapper.from(lab).getPercentRecovery());
   }
+
+  @Test
+  void noRecoveryWarningAtOrUnderOneHundredPercent() {
+    Lab lab = lab();
+    lab.getRecord().setStartMassG(0.200);
+    lab.getRecord().setWatchGlassMassG(20.000);
+    lab.getRecord().setFinalMassG(20.200);                       // exactly 100%
+    assertEquals("100.0%", LabStateMapper.from(lab).getPercentRecovery());
+    assertEquals("", LabStateMapper.from(lab).getRecoveryWarning());
+  }
+
+  @Test
+  void warnsWhenTheRecoveryIsOverOneHundredPercent() {
+    Lab lab = lab();
+    lab.getRecord().setStartMassG(0.200);
+    lab.getRecord().setWatchGlassMassG(20.000);
+    lab.getRecord().setFinalMassG(20.210);                       // a wet solid weighs too much
+    assertEquals("105.0%", LabStateMapper.from(lab).getPercentRecovery());
+    assertEquals("Over 100%: is the solid fully dry?",
+        LabStateMapper.from(lab).getRecoveryWarning());
+  }
+
+  @Test
+  void noRecoveryWarningBeforeTheProductIsWeighed() {
+    assertEquals("", LabStateMapper.from(lab()).getRecoveryWarning());
+  }
 }
