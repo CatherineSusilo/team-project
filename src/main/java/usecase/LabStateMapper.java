@@ -80,13 +80,36 @@ public final class LabStateMapper {
    * @return the text, or "" until the glass with the solid weighs more than it did empty
    */
   public static String percentRecovery(LabRecord record) {
-    if (record.getStartMassG() <= 0 || record.getWatchGlassMassG() <= 0
-        || record.getFinalMassG() <= record.getWatchGlassMassG()) {
+    if (!isWeighed(record)) {
       return "";
     }
-    double percent = new RecoveryCalculator().percentRecovery(record.getStartMassG(),
+    return String.format(Locale.ROOT, "%.1f%%", recovered(record));
+  }
+
+  /**
+   * Writes the B6 warning to show with the percent recovery. More than 100% means the solid
+   * weighs more than the unknown it came from, usually because it is still wet.
+   *
+   * @param record the lab's results so far
+   * @return "Over 100%: is the solid fully dry?", or "" if the recovery isn't over 100%
+   */
+  public static String recoveryWarning(LabRecord record) {
+    if (isWeighed(record) && recovered(record) > 100) {
+      return "Over 100%: is the solid fully dry?";
+    }
+    return "";
+  }
+
+  // The product is weighed: the glass with the solid weighs more than it did empty.
+  private static boolean isWeighed(LabRecord record) {
+    return record.getStartMassG() > 0 && record.getWatchGlassMassG() > 0
+        && record.getFinalMassG() > record.getWatchGlassMassG();
+  }
+
+  // The percent recovery, rounded to 0.1 (only once the product is weighed).
+  private static double recovered(LabRecord record) {
+    return new RecoveryCalculator().percentRecovery(record.getStartMassG(),
         record.getFinalMassG() - record.getWatchGlassMassG());
-    return String.format(Locale.ROOT, "%.1f%%", percent);
   }
 
   /**
@@ -110,6 +133,7 @@ public final class LabStateMapper {
     return new LabStateData(lab.getCurrentIndex(), lab.getStepCount(), titles,
         step.getTitle(), step.getInstruction(), status, lab.message(), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
-        meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()));
+        meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()),
+        recoveryWarning(lab.getRecord()));
   }
 }
