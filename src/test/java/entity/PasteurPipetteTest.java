@@ -63,4 +63,32 @@ class PasteurPipetteTest {
     pipette.markUsed();                                          // A8: draws the water layer
     assertTrue(pipette.canMix("conical-1"));                     // A9: mixes again, same pipette
   }
+
+  // ----- solvents it has drawn (A3: one pipette per solvent) -----
+
+  @Test
+  void newPipetteHasNotDrawnBothSolvents() {
+    PasteurPipette pipette = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    pipette.noteSolvents();
+    assertFalse(pipette.hasDrawnBothSolvents());
+  }
+
+  @Test
+  void oneSolventIsNotBoth() {
+    PasteurPipette pipette = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    pipette.getMixture().add(Substances.WATER, 1);
+    pipette.noteSolvents();
+    assertFalse(pipette.hasDrawnBothSolvents());
+  }
+
+  @Test
+  void waterThenEmptiedThenEtherIsBoth() {
+    PasteurPipette pipette = new PasteurPipette("pipette-1", new Vec2(0, 0));
+    pipette.getMixture().add(Substances.WATER, 1);
+    pipette.noteSolvents();
+    pipette.getMixture().drawFromBottom(1);                 // emptied
+    pipette.getMixture().add(Substances.ETHER, 1);
+    pipette.noteSolvents();
+    assertTrue(pipette.hasDrawnBothSolvents());
+  }
 }

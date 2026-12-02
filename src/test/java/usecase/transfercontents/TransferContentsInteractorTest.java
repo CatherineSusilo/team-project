@@ -714,4 +714,17 @@ class TransferContentsInteractorTest {
     assertEquals(0.150, bench.getMixture("funnel").amountOf(Substances.ASPIRIN), TOLERANCE);
     assertEquals(0, bench.snapshots);
   }
+
+  @Test
+  void aPipetteRemembersTheSolventsItHasDrawn() {
+    bench.addBottle("waterBottle", ItemType.SOLVENT_BOTTLE, Substances.WATER);
+    interactor.execute(new TransferContentsInputData("waterBottle", "pipette", 1,
+        TransferUnit.ML));                                  // water in
+    interactor.execute(new TransferContentsInputData("pipette", "testTube", 1,
+        TransferUnit.ML));                                  // emptied
+    assertFalse(bench.getPipette("pipette").hasDrawnBothSolvents());
+    interactor.execute(new TransferContentsInputData("fullEtherCylinder", "pipette", 1,
+        TransferUnit.ML));                                  // then ether
+    assertTrue(bench.getPipette("pipette").hasDrawnBothSolvents());
+  }
 }
