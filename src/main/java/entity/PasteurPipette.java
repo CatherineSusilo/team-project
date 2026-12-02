@@ -15,6 +15,8 @@ public class PasteurPipette extends Vessel {
   private boolean clean = true;
   private String mixingTubeId;        // the tube this pipette is mixing (A5, A7), or null
   private int firstUsedStep;          // the step it was first used in (B4 needs a new one)
+  private boolean drewWater;          // it has held water, even if it was emptied since (A3)
+  private boolean drewEther;          // it has held ether, even if it was emptied since (A3)
 
   /**
    * Creates a new, clean, empty pipette.
@@ -56,6 +58,30 @@ public class PasteurPipette extends Vessel {
    */
   public boolean wasUsedBefore(int stepIndex) {
     return !clean && firstUsedStep < stepIndex;
+  }
+
+  /**
+   * Remembers which solvents it holds now, so a pipette that drew water, was emptied, then
+   * drew ether is still known to have held both ("one pipette per solvent", A3).
+   */
+  public void noteSolvents() {
+    for (Layer layer : getMixture().getLayers()) {
+      if (layer.getVolume() > 0 && layer.getPhase() == Phase.AQUEOUS) {
+        drewWater = true;
+      }
+      if (layer.getVolume() > 0 && layer.getPhase() == Phase.ORGANIC) {
+        drewEther = true;
+      }
+    }
+  }
+
+  /**
+   * Whether it has held both water and ether at some point, even if not at the same time.
+   *
+   * @return true if it has drawn both solvents
+   */
+  public boolean hasDrawnBothSolvents() {
+    return drewWater && drewEther;
   }
 
   /**

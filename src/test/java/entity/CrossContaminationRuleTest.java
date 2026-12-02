@@ -122,4 +122,26 @@ class CrossContaminationRuleTest {
 
     assertNull(new CrossContaminationRule().check(lab, mix));
   }
+
+  @Test
+  void aPipetteThatDrewWaterWasEmptiedThenDrewEtherIsFlagged() {
+    pipette.getMixture().add(Substances.WATER, 1);
+    pipette.noteSolvents();                                  // what TransferContents does
+    pipette.getMixture().drawFromBottom(1);                  // emptied into a tube
+    pipette.getMixture().add(Substances.ETHER, 1);
+    pipette.noteSolvents();
+
+    assertEquals("Use one pipette per solvent.", move("pipette-1", "conical-1"));
+  }
+
+  @Test
+  void aPipetteReusedForTheSameSolventIsFine() {
+    pipette.getMixture().add(Substances.WATER, 1);
+    pipette.noteSolvents();
+    pipette.getMixture().drawFromBottom(1);
+    pipette.getMixture().add(Substances.WATER, 1);
+    pipette.noteSolvents();
+
+    assertNull(move("pipette-1", "conical-1"));
+  }
 }

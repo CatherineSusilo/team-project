@@ -1,16 +1,14 @@
 package entity;
 
 /**
- * Catches pipette mix-ups. A pipette that has held both water and ether breaks "one pipette per
- * solvent"; it is checked after liquid moves into or out of a pipette, or after a pipette is
- * filled from a bottle. Mixing a tube with a pipette that has held liquid before breaks "use a
+ * Catches pipette mix-ups. A pipette that has held both water and ether breaks "one pipette
+ * per solvent", even if it was emptied in between (it remembers what it has drawn); it is
+ * checked after liquid moves into or out of a pipette, or after a pipette is filled from a
+ * bottle. Mixing a tube with a pipette that has held liquid before breaks "use a
  * new pipette to mix" (A5); it is judged after the pipette pumped, so the mixing pipette has to
  * be marked before the action is recorded.
  *
- * <p>TODO (Lily): this only sees what a pipette holds right now. A pipette that drew water,
- * was emptied, then drew ether holds only ether, so it is not caught; that needs
- * {@code PasteurPipette} to remember which solvents it has drawn (set by TransferContents).
- * B4's new, dry pipette is checked by {@link NewPipetteRule}.
+ * <p>B4's new, dry pipette is checked by {@link NewPipetteRule}.
  */
 public final class CrossContaminationRule implements MistakeRule {
 
@@ -42,6 +40,9 @@ public final class CrossContaminationRule implements MistakeRule {
   private static boolean holdsBothSolvents(LabItem item) {
     if (!(item instanceof PasteurPipette)) {
       return false;
+    }
+    if (((PasteurPipette) item).hasDrawnBothSolvents()) {
+      return true;                                 // e.g. water, emptied, then ether
     }
     boolean water = false;
     boolean ether = false;

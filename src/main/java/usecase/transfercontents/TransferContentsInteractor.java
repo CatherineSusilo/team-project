@@ -192,15 +192,18 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
 
   // A pipette that has touched liquid is used, so the student takes a new one where the lab
   // manual says to (A5: new pipette for mixing, B4: new dry one for the ether rinse). The step
-  // is remembered, so B4 can tell its new pipette from one left over from Task A.
+  // is remembered, so B4 can tell its new pipette from one left over from Task A. It also
+  // remembers which solvents it has drawn, for "one pipette per solvent" (A3).
   private void markPipettesUsed(Lab lab, TransferContentsInputData in) {
     PasteurPipette source = pipetteOf(lab.getBench(), in.getSourceId());
     if (source != null) {
       source.markUsed(lab.getCurrentIndex());
+      source.noteSolvents();
     }
     PasteurPipette target = pipetteOf(lab.getBench(), in.getTargetId());
     if (target != null) {
       target.markUsed(lab.getCurrentIndex());
+      target.noteSolvents();
     }
   }
 
