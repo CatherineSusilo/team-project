@@ -37,7 +37,7 @@ class NotStartedModuleTest {
         new LoadDashboardPresenter(viewModel, Clock.systemDefaultZone()),
         ChoiceOrderer.IN_ORDER));
     List<String> texts = texts(new DashboardView(viewModel, controller, null, null, null, null,
-        null, page -> { }));
+        null, null, page -> { }));
     assertTrue(texts.contains("Modules"));
     assertTrue(texts.contains("Progress:"));
     assertTrue(texts.contains("0%"));
