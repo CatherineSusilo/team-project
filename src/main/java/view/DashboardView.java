@@ -214,10 +214,16 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
   }
 
   /**
-   * Saves a notebook as a PDF, as shown in the notebook popup. Its dialogs go over the popup.
+   * Saves a notebook as a PDF, as shown in the notebook popup. Its dialogs go over the popup. An
+   * empty notebook gets a warning straight away, without asking where to save.
    */
   private void exportNotebook(String title, String html) {
     Component parent = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+    if (html.isEmpty()) {
+      JOptionPane.showMessageDialog(parent, "There's nothing in this notebook yet.",
+          "PDF not exported", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
     File file = choosePdf(parent,
         new File(title.replaceAll("[^A-Za-z0-9]+", "-") + "-notebook.pdf"));
     if (file == null) {
