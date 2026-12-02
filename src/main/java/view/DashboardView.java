@@ -1,5 +1,6 @@
 package view;
 
+import adapter.controller.ExportCompletionController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.ResetModuleController;
 import adapter.controller.SaveNotebookController;
@@ -16,18 +17,23 @@ import java.awt.GridLayout;
 import java.awt.KeyboardFocusManager;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.File;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * Landing page: every module the student has, with its status and actions. The cards come
@@ -38,6 +44,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
   private final LoadDashboardController loadDashboard;
   private final SaveNotebookController saveNotebook;
   private final ResetModuleController resetModule;
+  private final ExportCompletionController exportCompletion;
   private final LabView labView;
   private final QuizView quizView;
   private final CompoundSearchView compoundSearch;
@@ -55,15 +62,17 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
    * @param loadDashboard reloads the modules, e.g. after the student saves progress
    * @param saveNotebook saves a module's lab notebook
    * @param resetModule clears a module's progress when the student confirms Reset
+   * @param exportCompletion saves a completed module's completion record as a PDF
    * @param quizView the page Start opens
    * @param compoundSearch what the header's Compound Lookup link opens
    * @param showPage shows a page in the app window
    */
   public DashboardView(DashboardViewModel viewModel, LoadDashboardController loadDashboard,
-      SaveNotebookController saveNotebook, ResetModuleController resetModule, QuizView quizView,
+      SaveNotebookController saveNotebook, ResetModuleController resetModule,
+      ExportCompletionController exportCompletion, QuizView quizView,
       CompoundSearchView compoundSearch, Consumer<Container> showPage) {
-    this(viewModel, loadDashboard, saveNotebook, resetModule, quizView, compoundSearch, showPage,
-        null);
+    this(viewModel, loadDashboard, saveNotebook, resetModule, exportCompletion, quizView,
+        compoundSearch, showPage, null);
   }
 
   /**
@@ -73,13 +82,15 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
    * @param loadDashboard reloads the modules, e.g. after the student saves progress
    * @param saveNotebook saves a module's lab notebook
    * @param resetModule clears a module's progress when the student confirms Reset
+   * @param exportCompletion saves a completed module's completion record as a PDF
    * @param quizView the page Start opens
    * @param compoundSearch what the header's Compound Lookup link opens
    * @param showPage shows a page in the app window
    * @param labView the lab screen, or null to show a blank scene
    */
   public DashboardView(DashboardViewModel viewModel, LoadDashboardController loadDashboard,
-      SaveNotebookController saveNotebook, ResetModuleController resetModule, QuizView quizView,
+      SaveNotebookController saveNotebook, ResetModuleController resetModule,
+      ExportCompletionController exportCompletion, QuizView quizView,
       CompoundSearchView compoundSearch, Consumer<Container> showPage, LabView labView) {
     super(new BorderLayout());
     this.labView = labView;
@@ -87,6 +98,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     this.loadDashboard = loadDashboard;
     this.saveNotebook = saveNotebook;
     this.resetModule = resetModule;
+    this.exportCompletion = exportCompletion;
     this.quizView = quizView;
     this.compoundSearch = compoundSearch;
     this.showPage = showPage;
@@ -140,10 +152,10 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     JButton seeInstructions =
         Theme.filledButton("See Instructions", Theme.GREEN, Theme.ON_GREEN);
     seeInstructions.addActionListener(event -> showModulePanel(module));
-    // TODO: export the completed module as PDF/CSV for submission.
     JButton export = Theme.filledButton("Export",
         module.isComplete() ? Theme.YELLOW : Theme.DISABLED, Color.BLACK);
     export.setEnabled(module.isComplete());
+    export.addActionListener(event -> exportModule(module.getTitle()));
     JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     buttons.setOpaque(false);
     buttons.add(seeInstructions);
@@ -157,6 +169,64 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     card.add(info, BorderLayout.CENTER);
     card.add(buttons, BorderLayout.SOUTH);
     return card;
+  }
+
+  /**
+   * Asks for the student number and UTORid, then where to save, and exports the module as a
+   * PDF. Nothing typed is kept: if the export fails, the form opens again with what was typed
+   * and the chooser on the same file, until it works or the student cancels.
+   */
+  private void exportModule(String title) {
+    JTextField number = new JTextField(12);
+    JTextField utorid = new JTextField(12);
+    JPanel fields = new JPanel(new GridLayout(0, 2, 8, 8));
+    fields.add(new JLabel("Student number:"));
+    fields.add(number);
+    fields.add(new JLabel("UTORid:"));
+    fields.add(utorid);
+    JPanel form = new JPanel(new BorderLayout(0, 12));
+    form.add(new JLabel("Your student number and UTORid go at the top of the PDF. "
+        + "They aren't saved."), BorderLayout.NORTH);
+    form.add(fields, BorderLayout.CENTER);
+    File file = new File(title.replaceAll("[^A-Za-z0-9]+", "-") + "-completion.pdf");
+    while (true) {
+      if (JOptionPane.showConfirmDialog(this, form, "Export completion record",
+          JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+        return;
+      }
+      file = choosePdf(file);
+      if (file == null) {
+        return;
+      }
+      exportCompletion.execute(title, number.getText(), utorid.getText(), file.getPath());
+      if (viewModel.getExportError().isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Saved " + file.getName() + ".", "PDF exported",
+            JOptionPane.INFORMATION_MESSAGE);
+        return;
+      }
+      JOptionPane.showMessageDialog(this, viewModel.getExportError(), "PDF not exported",
+          JOptionPane.WARNING_MESSAGE);
+    }
+  }
+
+  /** Asks where to save the PDF, adding ".pdf" if needed; null if the student cancels. */
+  private File choosePdf(File suggested) {
+    JFileChooser chooser = new JFileChooser();
+    chooser.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
+    chooser.setSelectedFile(suggested);
+    if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+      return null;
+    }
+    File file = chooser.getSelectedFile();
+    if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+      file = new File(file.getParentFile(), file.getName() + ".pdf");
+    }
+    if (file.exists() && JOptionPane.showConfirmDialog(this,
+        file.getName() + " already exists. Replace it?", "Replace file",
+        JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+      return null;
+    }
+    return file;
   }
 
   private void showModulePanel(ModuleState module) {

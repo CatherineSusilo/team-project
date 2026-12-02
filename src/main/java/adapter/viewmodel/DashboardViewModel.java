@@ -11,6 +11,7 @@ public class DashboardViewModel {
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
   private List<ModuleState> modules = List.of();
   private String message = "";
+  private String exportError = "";
 
   /**
    * Replaces everything the dashboard shows.
@@ -43,5 +44,18 @@ public class DashboardViewModel {
 
   public String getMessage() {
     return message;
+  }
+
+  /**
+   * Sets why the last export failed. The export dialog shows it, not the banner above the cards.
+   *
+   * @param exportError the warning, or empty if the export worked
+   */
+  public void setExportError(String exportError) {
+    this.exportError = exportError;
+  }
+
+  public String getExportError() {
+    return exportError;
   }
 }
