@@ -21,18 +21,21 @@ class ExportCompletionPresenterTest {
   }
 
   @Test
-  void successClearsTheMessageAndKeepsTheCards() {
+  void successClearsTheExportErrorAndLeavesTheDashboardAlone() {
+    viewModel.setExportError("old error");
     presenter.prepareSuccessView(new ExportCompletionOutputData("/tmp/x.pdf"));
-    assertEquals("", viewModel.getMessage());
+    assertEquals("", viewModel.getExportError());
+    assertEquals("old", viewModel.getMessage());
     assertEquals(modules, viewModel.getModules());
-    assertEquals(1, fired);
+    assertEquals(0, fired);
   }
 
   @Test
-  void failShowsTheError() {
+  void failGoesToTheDialogNotTheBanner() {
     presenter.prepareFailView("Couldn't save the PDF. Please try again.");
-    assertEquals("Couldn't save the PDF. Please try again.", viewModel.getMessage());
+    assertEquals("Couldn't save the PDF. Please try again.", viewModel.getExportError());
+    assertEquals("old", viewModel.getMessage());
     assertEquals(modules, viewModel.getModules());
-    assertEquals(1, fired);
+    assertEquals(0, fired);
   }
 }

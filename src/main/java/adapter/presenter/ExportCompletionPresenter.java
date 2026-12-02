@@ -5,7 +5,8 @@ import usecase.exportcompletion.ExportCompletionOutputBoundary;
 import usecase.exportcompletion.ExportCompletionOutputData;
 
 /**
- * Tells the dashboard whether the completion PDF was saved. The module cards stay as they are.
+ * Tells the export dialog whether the completion PDF was saved. The module cards and the banner
+ * above them stay as they are.
  */
 public class ExportCompletionPresenter implements ExportCompletionOutputBoundary {
   private final DashboardViewModel viewModel;
@@ -21,13 +22,11 @@ public class ExportCompletionPresenter implements ExportCompletionOutputBoundary
 
   @Override
   public void prepareSuccessView(ExportCompletionOutputData out) {
-    viewModel.setState(viewModel.getModules(), "");
-    viewModel.firePropertyChanged();
+    viewModel.setExportError("");
   }
 
   @Override
   public void prepareFailView(String error) {
-    viewModel.setState(viewModel.getModules(), error);
-    viewModel.firePropertyChanged();
+    viewModel.setExportError(error);
   }
 }

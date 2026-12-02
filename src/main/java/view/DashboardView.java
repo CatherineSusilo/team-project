@@ -199,12 +199,12 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         return;
       }
       exportCompletion.execute(title, number.getText(), utorid.getText(), file.getPath());
-      if (viewModel.getMessage().isEmpty()) {
+      if (viewModel.getExportError().isEmpty()) {
         JOptionPane.showMessageDialog(this, "Saved " + file.getName() + ".", "PDF exported",
             JOptionPane.INFORMATION_MESSAGE);
         return;
       }
-      JOptionPane.showMessageDialog(this, viewModel.getMessage(), "PDF not exported",
+      JOptionPane.showMessageDialog(this, viewModel.getExportError(), "PDF not exported",
           JOptionPane.WARNING_MESSAGE);
     }
   }
