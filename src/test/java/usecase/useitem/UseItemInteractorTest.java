@@ -11,13 +11,16 @@ import entity.AcidBaseRule;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
+import entity.CheckStep;
 import entity.ClampStand;
 import entity.FiltrationFlask;
+import entity.IrSpectrometer;
 import entity.ItemType;
 import entity.Lab;
 import entity.MeltingPointApp;
 import entity.Mixture;
 import entity.Operation;
+import entity.Peak;
 import entity.Scale;
 import entity.Substances;
 import entity.UnknownSample;
@@ -26,6 +29,8 @@ import entity.Vec2;
 import entity.Vessel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.ItemData;
 import usecase.LabDataAccessInterface;
@@ -53,12 +58,13 @@ class UseItemInteractorTest {
 
   /** A lab whose bench has tubes, the ether cylinder, a beaker holding the tube, and the scale. */
   private static class FakeLab implements LabDataAccessInterface {
-    private final Lab lab = new Lab(Lab3Definition.steps(), new Bench(),
+    private Lab lab = new Lab(Lab3Definition.steps(), new Bench(),
         new UnknownSample('A', ApiType.ASPIRIN));
     private final Scale scale = new Scale("scale", new Vec2(0, 0));
     private int snapshots;
     private int saves;
     private boolean diskFull;                              // saving to the file fails
+    private final List<Integer> marked = new ArrayList<>();
 
     FakeLab() {
       addVessel(new Vessel("conical", ItemType.CONICAL_TUBE, new Vec2(0, 0), 15, 6));
@@ -109,6 +115,7 @@ class UseItemInteractorTest {
 
     @Override
     public void markStepStart(int index) {
+      marked.add(index);
     }
 
     @Override
@@ -250,7 +257,7 @@ class UseItemInteractorTest {
 
   @Test
   void operationsNotBuiltYetFail() {
-    interactor.execute(new UseItemInputData("conical", Operation.SCAN, ""));
+    interactor.execute(new UseItemInputData("conical", Operation.CONFIRM, ""));
     assertEquals("That doesn't work yet.", error);
   }
 
@@ -429,5 +436,149 @@ class UseItemInteractorTest {
     interactor.execute(new UseItemInputData("conical", Operation.STIR, ""));
     assertEquals("Stir the test tube.", error);              // Task A mixes with the pipette
     assertEquals(0, bench.getVessel("conical").getStirCount());
+  }
+
+  // ----- B8: the IR spectrometer -----
+
+  /** Puts the spectrometer and a watch glass holding this much aspirin on the bench. */
+  private void spectrometerWithSample(double aspirinG) {
+    bench.getBench().addItem(new IrSpectrometer("ir", new Vec2(0, 0)), new Vec2(0, 0));
+    Vessel glass = new Vessel("glass", ItemType.WATCH_GLASS, new Vec2(0, 0), 0, 20);
+    bench.getBench().addItem(glass, new Vec2(0, 0));
+    if (aspirinG > 0) {
+      glass.getMixture().add(Substances.ASPIRIN, aspirinG);
+    }
+  }
+
+  private void scanned() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    bench.snapshots = 0;
+    bench.saves = 0;
+    error = null;
+  }
+
+  @Test
+  void scanRecordsThePeaks() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    assertNull(error);
+    assertEquals(4, bench.lab.getRecord().getPeaks().size());      // aspirin's 4 peaks
+    assertEquals(1, bench.snapshots);                               // Undo takes the scan back
+    assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void scanNeedsTheSpectrometer() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("glass", Operation.SCAN, "glass", ""));
+    assertEquals("Use the IR spectrometer.", error);
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
+  void scanNeedsASample() {
+    spectrometerWithSample(0);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    assertEquals("Load some of your dried solid first.", error);   // empty watch glass
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, null, ""));
+    assertEquals("Load some of your dried solid first.", error);   // nothing picked
+    assertEquals(0, bench.snapshots);
+    assertTrue(bench.lab.getRecord().getPeaks().isEmpty());
+  }
+
+  @Test
+  void theRightLabelIsRecorded() {
+    scanned();
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750",
+        " C=O (ester) "));
+    assertNull(error);
+    assertEquals("C=O (ester)", bench.lab.getRecord().getPeakLabel(1750));
+    assertEquals(1, bench.snapshots);
+    assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void aWrongLabelGetsAHintAndIsNotRecorded() {
+    scanned();
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750",
+        "O-H (carboxylic acid)"));
+    assertEquals("The peak at 1750 cm⁻¹ isn't O-H (carboxylic acid). Try again.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
+  void labellingNeedsTheSpectrometer() {
+    scanned();
+    interactor.execute(new UseItemInputData("glass", Operation.LABEL_PEAK, "1750",
+        "C=O (ester)"));
+    assertEquals("Use the IR spectrometer.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+  }
+
+  @Test
+  void labellingNeedsAScanAPeakAndALabel() {
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", "C=O (ester)"));
+    assertEquals("Scan the sample first.", error);
+
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1234", "C=O (ester)"));
+    assertEquals("Pick a peak.", error);                            // no peak there
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "abc", "C=O (ester)"));
+    assertEquals("Pick a peak.", error);
+    interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK, "1750", " "));
+    assertEquals("Pick a label for the peak.", error);
+    assertEquals("", bench.lab.getRecord().getPeakLabel(1750));
+  }
+
+  @Test
+  void skipOnlyWorksOnAnOptionalStep() {
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));   // A1 isn't optional
+    assertEquals("Only optional steps can be skipped.", error);
+    assertEquals(0, bench.lab.getCurrentIndex());
+    assertEquals(0, bench.saves);
+  }
+
+  @Test
+  void skippingB8LeavesItNotDone() {
+    // just B8, the last step, on the same bench
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));
+    assertNull(error);
+    assertNotNull(output);
+    assertEquals(0, bench.lab.getCurrentIndex());                 // nowhere to go after B8
+    assertTrue(bench.lab.getCompletedSteps().isEmpty());          // the IR row stays at 0%
+    assertEquals(1, bench.saves);
+  }
+
+  @Test
+  void scanningAndLabellingEveryPeakCompletesB8() {
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    spectrometerWithSample(0.15);
+    interactor.execute(new UseItemInputData("ir", Operation.SCAN, "glass", ""));
+    for (Peak peak : bench.lab.getRecord().getPeaks()) {
+      assertFalse(bench.lab.getCompletedSteps().contains(0));
+      interactor.execute(new UseItemInputData("ir", Operation.LABEL_PEAK,
+          String.valueOf((int) peak.getWavenumber()), peak.getCorrectLabel()));
+    }
+    assertNull(error);
+    assertTrue(bench.lab.getCompletedSteps().contains(0));   // the IR row reads 100%
+  }
+
+  @Test
+  void skippingAMiddleStepStillMarksTheNextStepWhenSavingFails() {
+    CheckStep optional = new CheckStep(0, "Optional", "", "", List.of(), true, lab -> false,
+        action -> true);
+    bench.lab = new Lab(List.of(optional, Lab3Definition.steps().get(16)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    bench.diskFull = true;
+    interactor.execute(new UseItemInputData("", Operation.SKIP, ""));
+    assertEquals(1, bench.lab.getCurrentIndex());
+    assertEquals(List.of(1), bench.marked);                // Prev and Undo still stop here
+    assertEquals("Done, but your progress couldn't be saved.", error);
   }
 }

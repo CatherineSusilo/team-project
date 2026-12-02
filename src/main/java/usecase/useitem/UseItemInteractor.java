@@ -3,25 +3,31 @@ package usecase.useitem;
 import entity.Action;
 import entity.ActionKind;
 import entity.BuchnerFunnel;
+import entity.IrSpectrometer;
 import entity.ItemType;
 import entity.Lab;
 import entity.LabItem;
 import entity.MeltingPointApp;
 import entity.Mixture;
 import entity.Operation;
+import entity.Peak;
 import entity.Range;
 import entity.Scale;
 import entity.VacuumTap;
 import entity.Vessel;
 import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Locale;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateMapper;
 
 /**
  * Does something to one item: writes its label (LABEL), covers it (COVER), zeroes the scale
  * (TARE), puts filter paper in the funnel (ADD_PAPER), turns the vacuum on/off (VACUUM_ON /
- * VACUUM_OFF), stirs a tube (STIR) or measures the melting point (START). It doesn't judge
- * whether the label is right; the step checks that (A2: CheckStep with labelMatches).
+ * VACUUM_OFF), stirs a tube (STIR), measures the melting point (START), scans the IR spectrum
+ * (SCAN), labels one of its peaks (LABEL_PEAK) or skips an optional step (SKIP). It doesn't
+ * judge whether a container's label is right; the step checks that (A2: CheckStep with
+ * labelMatches). A peak label is judged here, like B7's guess: a wrong one isn't recorded.
  */
 public class UseItemInteractor implements UseItemInputBoundary {
   private final LabDataAccessInterface dataAccess;
@@ -59,8 +65,14 @@ public class UseItemInteractor implements UseItemInputBoundary {
       start(lab, in);
     } else if (in.getOperation() == Operation.STIR) {
       stir(lab, in);
+    } else if (in.getOperation() == Operation.SCAN) {
+      scan(lab, in);
+    } else if (in.getOperation() == Operation.LABEL_PEAK) {
+      labelPeak(lab, in);
+    } else if (in.getOperation() == Operation.SKIP) {
+      skip(lab);
     } else {
-      // SCAN, LABEL_PEAK, ... get handled with their tickets
+      // CONFIRM gets handled with its ticket
       presenter.prepareFailView("That doesn't work yet.");
     }
   }
@@ -153,6 +165,107 @@ public class UseItemInteractor implements UseItemInputBoundary {
     dataAccess.pushSnapshot();
     lab.getRecord().setMeltingRange(range);         // it melts straight away
     finish(lab, in);
+  }
+
+  // SCAN (B8): scan some of the dried solid and record the peaks in its IR spectrum.
+  private void scan(Lab lab, UseItemInputData in) {
+    LabItem item = lab.getBench().getItem(in.getItemId());
+    if (item == null || item.getType() != ItemType.IR_SPECTROMETER) {
+      presenter.prepareFailView("Use the IR spectrometer.");   // only the spectrometer scans
+      return;
+    }
+    // the sample comes from a container, e.g. the watch glass weighed in B6
+    Vessel sample = vesselOf(lab, in.getTargetId());
+    List<Peak> peaks = ((IrSpectrometer) item).scan(sample == null ? null : sample.getMixture());
+    if (peaks.isEmpty()) {
+      presenter.prepareFailView("Load some of your dried solid first.");   // no drug in it
+      return;
+    }
+    dataAccess.pushSnapshot();
+    lab.getRecord().setPeaks(peaks);
+    finish(lab, in);
+  }
+
+  // LABEL_PEAK (B8): name the bond behind one peak. The target is the peak's wavenumber, e.g.
+  // "1750", and the text is the label. A wrong label gets a hint and isn't recorded (like B7).
+  private void labelPeak(Lab lab, UseItemInputData in) {
+    LabItem item = lab.getBench().getItem(in.getItemId());
+    if (item == null || item.getType() != ItemType.IR_SPECTROMETER) {
+      presenter.prepareFailView("Use the IR spectrometer.");   // peaks are on its screen
+      return;
+    }
+    List<Peak> peaks = lab.getRecord().getPeaks();
+    if (peaks.isEmpty()) {
+      presenter.prepareFailView("Scan the sample first.");
+      return;
+    }
+    Peak peak = peakAt(peaks, in.getTargetId());
+    if (peak == null) {
+      presenter.prepareFailView("Pick a peak.");
+      return;
+    }
+    if (in.getText() == null || in.getText().isBlank()) {
+      presenter.prepareFailView("Pick a label for the peak.");
+      return;
+    }
+    String label = in.getText().trim();
+    if (!label.equals(peak.getCorrectLabel())) {
+      // e.g. "The peak at 1750 cm⁻¹ isn't O-H (carboxylic acid). Try again."
+      presenter.prepareFailView(String.format(Locale.ROOT,
+          "The peak at %.0f cm⁻¹ isn't %s. Try again.", peak.getWavenumber(), label));
+      return;
+    }
+    dataAccess.pushSnapshot();
+    lab.getRecord().setPeakLabel(peak.getWavenumber(), label);
+    finish(lab, in);
+  }
+
+  // SKIP (B8): skip an optional step. It isn't a bench action, so no step or mistake rule sees
+  // it. B8 is the last step, so nothing moves; what Skip IR leads to is up to the screen.
+  private void skip(Lab lab) {
+    final int before = lab.getCurrentIndex();
+    if (!lab.skip()) {
+      presenter.prepareFailView("Only optional steps can be skipped.");
+      return;
+    }
+    presenter.prepareSuccessView(new UseItemOutputData(LabStateMapper.from(lab)));
+    // the skip already happened; a failed write is only reported, never redone. Each call is
+    // tried on its own, so a failed saveLab still leaves the new step's marker (like Next).
+    boolean saved = true;
+    try {
+      dataAccess.saveLab(lab);
+    } catch (UncheckedIOException e) {
+      saved = false;
+    }
+    if (lab.getCurrentIndex() != before) {
+      try {
+        // the bench as the new step starts, so Prev can come back to exactly this
+        dataAccess.markStepStart(lab.getCurrentIndex());
+      } catch (UncheckedIOException e) {
+        saved = false;
+      }
+    }
+    if (!saved) {
+      presenter.prepareFailView("Done, but your progress couldn't be saved.");
+    }
+  }
+
+  // The peak at this wavenumber (written like "1750"), or null if there isn't one.
+  private static Peak peakAt(List<Peak> peaks, String wavenumber) {
+    if (wavenumber == null) {
+      return null;
+    }
+    try {
+      double at = Double.parseDouble(wavenumber.trim());
+      for (Peak peak : peaks) {
+        if (peak.getWavenumber() == at) {
+          return peak;
+        }
+      }
+    } catch (NumberFormatException e) {
+      // not a number, so not a peak
+    }
+    return null;
   }
 
   // STIR (B1): the stir rod dropped on a tube stirs it once. Each stir mixes it fully, so after

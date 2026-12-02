@@ -93,6 +93,21 @@ public class Mixture {
   }
 
   /**
+   * How much of one substance is sitting in the mixture as a solid, not dissolved. Only solid
+   * drug can be loaded into the melting point app (B7) or the IR spectrometer (B8).
+   *
+   * @param substance what to look for
+   * @return grams of it as a solid; 0 if none
+   */
+  public double solidAmountOf(Substance substance) {
+    double grams = 0;
+    for (Layer layer : layers) {
+      grams += layer.getSolids().getOrDefault(substance, 0.0);
+    }
+    return grams;
+  }
+
+  /**
    * Adds a substance. Water and ether join their layer straight away. Anything else sits
    * undissolved until the mixture is mixed.
    *

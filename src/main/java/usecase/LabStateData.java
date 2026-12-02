@@ -24,6 +24,7 @@ public final class LabStateData {
   private final String meltingRange;    // e.g. "135-136 °C", "" until B7 measures it
   private final String percentRecovery; // e.g. "75.0%", "" until B6 weighs the product
   private final String recoveryWarning; // shown with the recovery when it's over 100%, or ""
+  private final List<PeakData> peaks;   // B8: each peak and its chosen label, empty until scanned
 
   /**
    * Creates the data.
@@ -43,12 +44,13 @@ public final class LabStateData {
    * @param meltingRange the measured melting range, e.g. "135-136 °C", or "" until B7
    * @param percentRecovery how much of the unknown was recovered, e.g. "75.0%", or "" until B6
    * @param recoveryWarning a warning to show with the recovery, e.g. when it's over 100%, or ""
+   * @param peaks the B8 IR peaks with the label the student gave each, or empty until scanned
    */
   public LabStateData(int stepIndex, int stepCount, List<String> stepTitles, String title,
       String instruction, StepStatus status, String message, boolean nextLocked,
       boolean prevLocked, List<String> trayTemplates, List<ItemData> items,
       double waitMinutes, String meltingRange, String percentRecovery,
-      String recoveryWarning) {
+      String recoveryWarning, List<PeakData> peaks) {
     this.stepIndex = stepIndex;
     this.stepCount = stepCount;
     this.stepTitles = List.copyOf(stepTitles);
@@ -64,6 +66,7 @@ public final class LabStateData {
     this.meltingRange = meltingRange;
     this.percentRecovery = percentRecovery;
     this.recoveryWarning = recoveryWarning;
+    this.peaks = List.copyOf(peaks);
   }
 
   public int getStepIndex() {
@@ -124,5 +127,9 @@ public final class LabStateData {
 
   public String getRecoveryWarning() {
     return recoveryWarning;
+  }
+
+  public List<PeakData> getPeaks() {
+    return peaks;
   }
 }

@@ -27,6 +27,7 @@ import entity.Mixture;
 import entity.MultiPartStep;
 import entity.Operation;
 import entity.PasteurPipette;
+import entity.Peak;
 import entity.Range;
 import entity.Scale;
 import entity.StepStatus;
@@ -899,6 +900,53 @@ class Lab3DefinitionTest {
     assertTrue(b7.expects(Action.move("melting_point_app-1", null)));
     assertFalse(b7.expects(new Action(ActionKind.USE, "tap-1", null, 0, Operation.VACUUM_ON,
         "")));
+  }
+
+  // ----- B8 (optional): IR scan, then every peak labelled -----
+
+  private static final int B8 = 16;
+  private final LabStep b8 = Lab3Definition.steps().get(B8);
+
+  /** A lab whose sample was scanned: two of aspirin's peaks, none labelled yet. */
+  private static Lab scannedLab() {
+    Lab lab = Lab3Definition.create(new UnknownSample('A', ApiType.ASPIRIN));
+    lab.getRecord().setPeaks(List.of(new Peak(1750, "C=O (ester)"),
+        new Peak(1605, "C=C (aromatic)")));
+    return lab;
+  }
+
+  @Test
+  void b8IsNotDoneBeforeTheScan() {
+    assertFalse(b8.isComplete(b7Lab()));
+  }
+
+  @Test
+  void b8IsNotDoneWithAPeakLeftToLabel() {
+    Lab lab = scannedLab();
+    lab.getRecord().setPeakLabel(1750, "C=O (ester)");
+    assertFalse(b8.isComplete(lab));
+  }
+
+  @Test
+  void b8IsDoneOnceEveryPeakIsLabelled() {
+    Lab lab = scannedLab();
+    lab.getRecord().setPeakLabel(1750, "C=O (ester)");
+    lab.getRecord().setPeakLabel(1605, "C=C (aromatic)");
+    assertTrue(b8.isComplete(lab));
+    assertTrue(b8.isOptional());                           // Skip IR
+  }
+
+  @Test
+  void scanningAndLabellingBelongToB8() {
+    assertTrue(b8.expects(new Action(ActionKind.USE, "ir_spectrometer-1", "watch_glass-1", 0,
+        Operation.SCAN, "")));
+    assertTrue(b8.expects(new Action(ActionKind.USE, "ir_spectrometer-1", "1750", 0,
+        Operation.LABEL_PEAK, "C=O (ester)")));
+    assertTrue(b8.expects(Action.spawn("ir_spectrometer-1")));
+    assertFalse(b8.expects(new Action(ActionKind.ADD, "pipette-1", "watch_glass-1", 1, null,
+        "")));
+    assertFalse(b8.expects(new Action(ActionKind.USE, "tap-1", null, 0, Operation.VACUUM_ON,
+        "")));                                              // other uses are out of order
   }
 
   // ----- B4: 2-3 drops of cold ether onto the solid -----

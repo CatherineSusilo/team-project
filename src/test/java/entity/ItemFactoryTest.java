@@ -31,6 +31,7 @@ class ItemFactoryTest {
     assertTrue(make("ether_bottle") instanceof StockBottle);
     assertTrue(make("scale") instanceof Scale);
     assertTrue(make("melting_point_app") instanceof MeltingPointApp);
+    assertTrue(make("ir_spectrometer") instanceof IrSpectrometer);
   }
 
   @Test

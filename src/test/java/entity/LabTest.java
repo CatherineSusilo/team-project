@@ -111,4 +111,32 @@ class LabTest {
 
     assertEquals('A', lab.getUnknown().getBatch());
   }
+
+  @Test
+  void onlyAnOptionalStepCanBeSkippedAndItIsNotMarkedDone() {
+    CheckStep optional = new CheckStep(1, "Step 1", "Do step 1", "Hint 1", List.of(), true,
+        lab -> false, action -> true);
+    Lab lab = new Lab(List.of(needing(0, "beaker"), optional, needing(2, "scale")),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+
+    assertFalse(lab.skip());                       // step 0 isn't optional
+    assertEquals(0, lab.getCurrentIndex());
+
+    put(lab, "beaker");
+    lab.advance();
+    assertTrue(lab.skip());                        // step 1 is
+    assertEquals(2, lab.getCurrentIndex());
+    assertFalse(lab.getCompletedSteps().contains(1));
+  }
+
+  @Test
+  void skippingTheLastStepStaysOnIt() {
+    CheckStep optional = new CheckStep(0, "Step 0", "Do step 0", "Hint 0", List.of(), true,
+        lab -> false, action -> true);
+    Lab lab = new Lab(List.of(optional), new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+
+    assertTrue(lab.skip());
+    assertEquals(0, lab.getCurrentIndex());
+    assertFalse(lab.getCompletedSteps().contains(0));
+  }
 }

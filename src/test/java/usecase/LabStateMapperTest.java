@@ -10,12 +10,14 @@ import entity.ItemFactory;
 import entity.ItemTemplates;
 import entity.Lab;
 import entity.LabItem;
+import entity.Peak;
 import entity.Range;
 import entity.Scale;
 import entity.Substances;
 import entity.UnknownSample;
 import entity.Vec2;
 import entity.Vessel;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LabStateMapperTest {
@@ -142,5 +144,25 @@ class LabStateMapperTest {
   @Test
   void noRecoveryWarningBeforeTheProductIsWeighed() {
     assertEquals("", LabStateMapper.from(lab()).getRecoveryWarning());
+  }
+
+  @Test
+  void noPeaksBeforeTheScan() {
+    assertTrue(LabStateMapper.from(lab()).getPeaks().isEmpty());
+  }
+
+  @Test
+  void showsEachPeakWithTheLabelChosenSoFar() {
+    Lab lab = lab();
+    lab.getRecord().setPeaks(List.of(new Peak(1750, "C=O (ester)"),
+        new Peak(1605, "C=C (aromatic)")));
+    lab.getRecord().setPeakLabel(1750, "C=O (ester)");
+
+    List<PeakData> peaks = LabStateMapper.from(lab).getPeaks();
+
+    assertEquals(2, peaks.size());
+    assertEquals(1750, peaks.get(0).getWavenumber(), 1e-9);
+    assertEquals("C=O (ester)", peaks.get(0).getChosenLabel());
+    assertEquals("", peaks.get(1).getChosenLabel());                // not labelled yet
   }
 }

@@ -41,6 +41,8 @@ public class ItemFactory {
         return new Scale(id, origin);
       case MELTING_POINT_APP:
         return new MeltingPointApp(id, origin);
+      case IR_SPECTROMETER:
+        return new IrSpectrometer(id, origin);
       default:
         return new TemplateItem(id, template, origin);
     }

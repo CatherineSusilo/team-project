@@ -31,7 +31,7 @@ public class MeltingPointApp extends LabItem {
   public Range measure(Mixture sample, boolean wet) {
     for (ApiType api : ApiType.values()) {
       Substance drug = UnknownSample.drugOf(api);
-      if (solid(sample, drug) > 0) {
+      if (sample.solidAmountOf(drug) > 0) {
         Range pure = drug.getMeltingRange();
         // liquid still around the solid counts as wet too, e.g. straight from the test tube
         boolean impure = wet || sample.amountOf(Substances.VANILLIN) > 0
@@ -43,14 +43,5 @@ public class MeltingPointApp extends LabItem {
       }
     }
     return null;
-  }
-
-  // How much of a substance is sitting in the sample as a solid, in grams.
-  private static double solid(Mixture sample, Substance substance) {
-    double grams = 0;
-    for (Layer layer : sample.getLayers()) {
-      grams += layer.getSolids().getOrDefault(substance, 0.0);
-    }
-    return grams;
   }
 }

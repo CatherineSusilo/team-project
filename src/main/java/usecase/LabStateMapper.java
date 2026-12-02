@@ -5,6 +5,7 @@ import entity.LabItem;
 import entity.LabRecord;
 import entity.LabStep;
 import entity.Layer;
+import entity.Peak;
 import entity.Range;
 import entity.RecoveryCalculator;
 import entity.Scale;
@@ -134,6 +135,15 @@ public final class LabStateMapper {
         step.getTitle(), step.getInstruction(), status, lab.message(), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
         meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()),
-        recoveryWarning(lab.getRecord()));
+        recoveryWarning(lab.getRecord()), peaks(lab.getRecord()));
+  }
+
+  // B8: each scanned peak with the label the student gave it ("" if none yet).
+  private static List<PeakData> peaks(LabRecord record) {
+    List<PeakData> peaks = new ArrayList<>();
+    for (Peak peak : record.getPeaks()) {
+      peaks.add(new PeakData(peak.getWavenumber(), record.getPeakLabel(peak.getWavenumber())));
+    }
+    return peaks;
   }
 }

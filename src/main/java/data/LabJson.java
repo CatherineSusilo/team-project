@@ -19,6 +19,7 @@ import entity.BuchnerFunnel;
 import entity.ClampStand;
 import entity.FiltrationFlask;
 import entity.IceBath;
+import entity.IrSpectrometer;
 import entity.ItemFactory;
 import entity.ItemType;
 import entity.LabItem;
@@ -83,6 +84,7 @@ public final class LabJson {
     classes.put(ItemType.VACUUM_TAP, VacuumTap.class);
     classes.put(ItemType.ICE_BATH, IceBath.class);
     classes.put(ItemType.MELTING_POINT_APP, MeltingPointApp.class);
+    classes.put(ItemType.IR_SPECTROMETER, IrSpectrometer.class);
     return classes;
   }
 
