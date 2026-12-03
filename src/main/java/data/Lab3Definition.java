@@ -189,7 +189,8 @@ public final class Lab3Definition {
     // B1: 20 drops of HCl in the test tube, then stirred 5 times so the drug comes out as a solid
     steps.add(new MultiPartStep(steps.size(), "B1 Acidify",
         "Add 20 drops of HCl to the test tube and stir 5 times.",
-        "Add 20 drops of HCl to the test tube, then stir it 5 times with the stir rod.",
+        "Add 20 drops of HCl to the test tube, then stir it 5 times with the stir rod. No solid "
+            + "after stirring? Cooling it in the ice bath (next step) brings it out.",
         List.of("hcl_bottle", "stir_rod"), false,
         List.of(new AddReagentStep(ItemType.TEST_TUBE, Substances.HCL, 20),
             new CheckStep(steps.size(), "", "", "", List.of(), false,
