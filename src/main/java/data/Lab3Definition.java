@@ -35,6 +35,7 @@ import entity.Phase;
 import entity.PrecipitateStep;
 import entity.Range;
 import entity.RecordField;
+import entity.RinseDrawRule;
 import entity.SeparateLayersStep;
 import entity.StirRodRule;
 import entity.Substances;
@@ -101,7 +102,7 @@ public final class Lab3Definition {
     // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); A9 is step 8 and B4
     // is step 12.
     return List.of(new EarlyHclRule(9), new WashWaterRule(8), new WrongTargetRule(),
-        new NewPipetteRule(12),
+        new NewPipetteRule(12), new RinseDrawRule(12),
         new LabelRule(), new EtherInWaterCylinderRule(), new FilterPaperRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),
         new StirRodRule(), new CrossContaminationRule(),
