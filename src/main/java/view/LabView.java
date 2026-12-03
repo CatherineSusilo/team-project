@@ -176,12 +176,13 @@ public class LabView extends JPanel implements PropertyChangeListener {
   }
 
   /**
-   * Says what Undo does.
+   * Says what Undo does. The drop counter uses it too, to take back the last drop.
    *
    * @param action runs when the student clicks Undo
    */
   public void setOnUndo(Runnable action) {
     this.onUndo = action;
+    manager.enableUndo(action);
   }
 
   /**

@@ -114,24 +114,38 @@ final class SwingTransferPrompts implements TransferPrompts {
   }
 
   @Override
-  public void drops(String title, String what, int goal, BooleanSupplier addDrop) {
-    Component parent = owner.get();
-    JDialog dialog = new JDialog(
-        parent == null ? null : javax.swing.SwingUtilities.getWindowAncestor(parent), title,
-        Dialog.ModalityType.APPLICATION_MODAL);
+  public void drops(String title, String what, int goal, BooleanSupplier addDrop,
+      BooleanSupplier removeDrop) {
     int[] added = {0};
     JLabel counter = new JLabel(counterText(0, goal), JLabel.CENTER);
     counter.setFont(counter.getFont().deriveFont(Font.BOLD, 28f));
     JButton add = new JButton("+ Add a drop of " + what);
+    // Undo can't be pressed while this prompt is open, so an extra drop is taken back here.
+    JButton remove = new JButton("- Take one back");
+    remove.setEnabled(false);
     add.addActionListener(event -> {
       if (addDrop.getAsBoolean()) {
         added[0]++;
         counter.setText(counterText(added[0], goal));
+        remove.setEnabled(true);
       }
     });
+    remove.addActionListener(event -> {
+      // only drops from this prompt: earlier ones belong to other actions on the undo list
+      if (added[0] > 0 && removeDrop.getAsBoolean()) {
+        added[0]--;
+        counter.setText(counterText(added[0], goal));
+        remove.setEnabled(added[0] > 0);
+      }
+    });
+    Component parent = owner.get();
+    JDialog dialog = new JDialog(
+        parent == null ? null : javax.swing.SwingUtilities.getWindowAncestor(parent), title,
+        Dialog.ModalityType.APPLICATION_MODAL);
     JButton done = new JButton("Done");
     done.addActionListener(event -> dialog.dispose());
     JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+    buttons.add(remove);
     buttons.add(add);
     buttons.add(done);
     JPanel content = new JPanel(new BorderLayout(0, 12));

@@ -30,6 +30,7 @@ class DragDropManager {
   private TransferPrompts prompts;
   private UseItemController use;
   private GuessUnknownController guess;
+  private Runnable undo = () -> { };
 
   /**
    * Creates the manager.
@@ -68,6 +69,15 @@ class DragDropManager {
     this.instruction = instructionText;
     this.title = titleText;
     this.prompts = questions;
+  }
+
+  /**
+   * Says how to undo, so the drop counter can take back the last drop.
+   *
+   * @param action undoes the last action, as the Undo button does
+   */
+  void enableUndo(Runnable action) {
+    this.undo = action;
   }
 
   /**
@@ -256,7 +266,7 @@ class DragDropManager {
   private void countDrops(ItemState source, ItemState target) {
     int goal = TransferRouter.dropGoal(instruction.get());
     prompts.drops(title.get(), source.getLabel(), goal,
-        () -> send(source.getId(), target.getId(), 1, "DROPS"));
+        () -> send(source.getId(), target.getId(), 1, "DROPS"), this::undoLast);
   }
 
   private void usePipette(ItemState pipette, ItemState target) {
@@ -274,7 +284,7 @@ class DragDropManager {
         return;
       }
       prompts.drops(title.get(), "liquid", goal,
-          () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
+          () -> send(pipette.getId(), target.getId(), 1, "DROPS"), this::undoLast);
       return;
     }
     boolean canDispense = holds > 0;
@@ -308,6 +318,13 @@ class DragDropManager {
   private boolean send(String sourceId, String targetId, double amount, String unit) {
     Object before = stateToken.get();
     transfer.execute(sourceId, targetId, amount, unit);
+    return stateToken.get() != before;
+  }
+
+  // The drop counter's take-one-back: Undo, and whether it changed anything.
+  private boolean undoLast() {
+    Object before = stateToken.get();
+    undo.run();
     return stateToken.get() != before;
   }
 }
