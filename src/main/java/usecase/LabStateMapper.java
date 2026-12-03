@@ -11,6 +11,7 @@ import entity.RecoveryCalculator;
 import entity.Scale;
 import entity.StepStatus;
 import entity.TemplateItem;
+import entity.UnknownSample;
 import entity.Vessel;
 import java.util.ArrayList;
 import java.util.List;
@@ -131,8 +132,11 @@ public final class LabStateMapper {
       titles.add(each.getTitle());
     }
     boolean nextLocked = status != StepStatus.COMPLETE || !lab.hasNextStep();
+    // e.g. A2's "Label the conical tube {batch}" shows the student's own letter
+    UnknownSample unknown = lab.getUnknown();
     return new LabStateData(lab.getCurrentIndex(), lab.getStepCount(), titles,
-        step.getTitle(), step.getInstruction(), status, lab.message(), nextLocked,
+        step.getTitle(), unknown.fillIn(step.getInstruction()), status,
+        unknown.fillIn(lab.message()), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
         meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()),
         recoveryWarning(lab.getRecord()), peaks(lab.getRecord()));

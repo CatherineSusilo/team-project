@@ -62,6 +62,9 @@ public final class Lab3Definition {
 
   private static final String NEED_IT = "Drag what you need from the tray onto the bench.";
 
+  // The student's batch letter, filled in when a step is shown (A1, A2).
+  private static final String BATCH = UnknownSample.BATCH;
+
   // A5: pipette pumps so most of the solid dissolves (lab manual: about 1 minute).
   private static final int A5_MIXES = 15;
 
@@ -111,15 +114,17 @@ public final class Lab3Definition {
   public static List<LabStep> steps() {
     List<LabStep> steps = new ArrayList<>();
     // A1: a prompt to write the batch letter in the notebook; nothing to check, so it's done
-    // straight away (the notebook is free text, and the prof wants completion, not grading)
+    // straight away (the notebook is free text, and the prof wants completion, not grading).
+    // BATCH becomes the student's own letter when the step is shown (LabStateMapper).
     steps.add(new CheckStep(steps.size(), "A1 Record the unknown",
-        "Record the batch letter of your unknown sample in your notebook.",
-        "Write your batch letter in your notebook, then press Next.", List.of(), false,
-        lab -> true, Lab3Definition::isBenchAction));
+        "Record your batch letter, " + BATCH + ", in your notebook.",
+        "Write your batch letter, " + BATCH + ", in your notebook, then press Next.", List.of(),
+        false, lab -> true, Lab3Definition::isBenchAction));
     // A2: the conical tube says the batch letter and the test tube says "aqueous"
     steps.add(new CheckStep(steps.size(), "A2 Label the tubes",
-        "Label the conical tube with your batch letter and the test tube \"aqueous\".",
-        "Label the conical tube with your batch letter and the test tube \"aqueous\".",
+        "Label the conical tube \"" + BATCH + "\" and the test tube \"aqueous\".",
+        "Right-click a tube and choose Write a label. Label the conical tube \"" + BATCH
+            + "\" and the test tube \"aqueous\".",
         List.of("conical_tube", "test_tube"), false, Lab3Definition::tubesLabelled,
         Lab3Definition::isSetupAction));
     // A3: two cylinders labelled water and ether, 5-7 mL in each, and the ether covered
