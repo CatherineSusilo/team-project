@@ -218,7 +218,9 @@ public final class Lab3Definition {
     // B3: the solid onto the funnel, then the test tube rinsed out onto it twice
     steps.add(new FilterStep(steps.size(), "B3 Collect the solid",
         "Filter the solid onto the funnel and rinse it twice with 1 mL of cold water.",
-        "Tip the test tube onto the funnel, then rinse it out twice with 1 mL of cold water.",
+        "Pour the test tube onto the funnel. Then rinse twice: put 1 mL of cold water from your "
+            + "cylinder into the test tube with a pipette, then pour the test tube onto the "
+            + "funnel.",
         List.of("pipette"), 2));
     // B4: 2-3 drops (0.10-0.15 mL) of cold ether onto the solid from a new pipette. They run
     // through the funnel into the filtration flask, so that's where they're measured. Cold =
