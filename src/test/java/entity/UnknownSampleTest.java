@@ -50,4 +50,18 @@ class UnknownSampleTest {
     assertEquals(0.160, powder.getSolids().get(Substances.MEFENAMIC_ACID), 1e-9);
     assertEquals(0.040, powder.getSolids().get(Substances.VANILLIN), 1e-9);
   }
+
+  @Test
+  void fillsInItsOwnBatchLetter() {
+    UnknownSample sample = new UnknownSample('B', ApiType.ASPIRIN);
+
+    assertEquals("Label the conical tube \"B\".",
+        sample.fillIn("Label the conical tube \"" + UnknownSample.BATCH + "\"."));
+  }
+
+  @Test
+  void textWithoutTheBatchIsUnchanged() {
+    assertEquals("Add 10 drops of NaOH.",
+        new UnknownSample('A', ApiType.ASPIRIN).fillIn("Add 10 drops of NaOH."));
+  }
 }

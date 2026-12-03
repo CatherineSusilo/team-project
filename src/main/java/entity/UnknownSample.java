@@ -8,7 +8,9 @@ package entity;
 public final class UnknownSample {
   // Share of every scoop that is vanillin, the impurity (the manual gives no ratio).
   public static final double VANILLIN_FRACTION = 0.20;
-  
+  /** Stands for the batch letter in step text; {@link #fillIn} swaps in the student's own. */
+  public static final String BATCH = "{batch}";
+
   private final char batch;     // 'A' or 'B', written on the conical tube
   private final ApiType api;    // hidden: the student finds out with checkGuess
 
@@ -25,6 +27,17 @@ public final class UnknownSample {
 
   public char getBatch() {
     return batch;
+  }
+
+  /**
+   * Puts this sample's batch letter into text written for any student, e.g. "Label the conical
+   * tube {batch}" becomes "Label the conical tube A".
+   *
+   * @param text step text that may contain {@link #BATCH}
+   * @return the text with the batch letter in place of each {@link #BATCH}
+   */
+  public String fillIn(String text) {
+    return text.replace(BATCH, String.valueOf(batch));
   }
 
   /**
