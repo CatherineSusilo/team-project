@@ -17,6 +17,7 @@ import entity.Substances;
 import entity.UnknownSample;
 import entity.Vessel;
 import java.io.UncheckedIOException;
+import java.util.Locale;
 import usecase.LabDataAccessInterface;
 import usecase.LabStateMapper;
 
@@ -118,7 +119,10 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
     // it has to fit, e.g. a pipette holds 2 mL
     // (the tiny 1e-9 allows for rounding: 40 drops of 0.05 mL add up to 2.000000000000001)
     if (target.totalVolume() + ml > capacityOf(bench, in.getTargetId()) + 1e-9) {
-      presenter.prepareFailView("That won't fit.");
+      presenter.prepareFailView(typeOf(bench, in.getTargetId()) == ItemType.PIPETTE
+          ? String.format(Locale.ROOT, "A pipette only holds %.1f mL.",
+              capacityOf(bench, in.getTargetId()))
+          : "That won't fit.");
       return;
     }
 

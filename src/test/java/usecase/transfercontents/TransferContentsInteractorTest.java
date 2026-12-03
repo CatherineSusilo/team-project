@@ -301,9 +301,16 @@ class TransferContentsInteractorTest {
   void pipetteOverCapacityFails() {
     interactor.execute(new TransferContentsInputData("fullEtherCylinder", "pipette", 2.5,
         TransferUnit.ML));
-    assertEquals("That won't fit.", error);
+    assertEquals("A pipette only holds 2.0 mL.", error);
     assertTrue(bench.getMixture("pipette").getLayers().isEmpty());
     assertEquals(6.0, bench.getMixture("fullEtherCylinder").totalVolume(), TOLERANCE);
+  }
+
+  @Test
+  void anythingElseOverCapacityJustWontFit() {
+    interactor.execute(new TransferContentsInputData("fullEtherCylinder", "testTube", 20,
+        TransferUnit.ML));                                         // the test tube holds 15 mL
+    assertEquals("That won't fit.", error);
   }
 
   @Test
