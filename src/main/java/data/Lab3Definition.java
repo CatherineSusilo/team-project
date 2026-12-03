@@ -207,8 +207,10 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "B2 Ice bath and filtration setup",
         "Cool the test tube in the ice bath for 10 minutes. Meanwhile, cool both cylinders "
             + "and set up the filtration.",
-        "Put the test tube and both cylinders in the ice bath. Clamp the flask, put the funnel "
-            + "on it and add filter paper (right-click the funnel, then Add filter paper).",
+        "Put the test tube and both cylinders in the ice bath. You need about 2 mL of water and "
+            + "1 mL of ether, so top the cylinders up from the bottles if they're low. Clamp the "
+            + "flask, put the funnel on it and add filter paper (right-click the funnel, then Add "
+            + "filter paper).",
         List.of("ice_bath", "clamp_stand", "flask", "funnel"), false,
         List.of(new PrecipitateStep(ItemType.TEST_TUBE, 10),
             new CheckStep(steps.size(), "", "", "", List.of(), false,
