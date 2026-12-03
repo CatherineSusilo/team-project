@@ -4,9 +4,9 @@
 
 ### Team Members
 - Catherine Susilo
-- Noon Ibrahim
-- Lily You
 - Daeun Lee
+- Lily You
+- Noon Ibrahim
 
 ---
 
