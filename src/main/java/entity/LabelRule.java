@@ -1,9 +1,8 @@
 package entity;
 
 /**
- * Catches a conical tube labelled with something other than the student's sample ID (the batch
- * letter). Judges the label as it is after the student wrote it; a blank label is refused
- * before it gets here.
+ * Catches a conical tube labelled with something other than the student's batch letter. Judges
+ * the label as it is after the student wrote it; a blank label is refused before it gets here.
  */
 public final class LabelRule implements MistakeRule {
 
@@ -20,6 +19,6 @@ public final class LabelRule implements MistakeRule {
     if (((Vessel) item).labelMatches(batch)) {
       return null;
     }
-    return "Label it with your sample ID.";
+    return "Label it with your batch letter, " + batch + ".";
   }
 }
