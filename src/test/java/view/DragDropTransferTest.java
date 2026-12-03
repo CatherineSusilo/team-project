@@ -47,6 +47,8 @@ class DragDropTransferTest {
   private int dropsTakenBack;
   private int undos;
   private boolean clockPaused;
+  private int counterOpenedAt;
+  private String dropping;
   private boolean pausedWhileCounting;
 
   private final TransferPrompts prompts = new TransferPrompts() {
@@ -62,9 +64,11 @@ class DragDropTransferTest {
     }
 
     @Override
-    public void drops(String title, String what, int goal, BooleanSupplier addDrop,
-        BooleanSupplier removeDrop) {
+    public void drops(String title, String what, int goal, int alreadyIn,
+        BooleanSupplier addDrop, BooleanSupplier removeDrop) {
       dropsAsked++;
+      counterOpenedAt = alreadyIn;
+      dropping = what;
       pausedWhileCounting = clockPaused;
       for (int i = 0; i < 3; i++) {
         if (addDrop.getAsBoolean()) {
@@ -191,6 +195,19 @@ class DragDropTransferTest {
 
     assertTrue(pausedWhileCounting);
     assertFalse(clockPaused);
+  }
+
+  @Test
+  void theCounterStartsFromTheDropsAlreadyInTheTube() {
+    ((Vessel) lab.getBench().getItem("conical-1")).getMixture()
+        .add(Substances.NAOH, 15 * StockBottle.DROP_ML);           // 15 drops, then Done
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+
+    manager.itemMoved("naoh-1", 200, 200);                         // opened again
+
+    assertEquals(15, counterOpenedAt);                             // 8 more will read 23
+    assertEquals("NaOH", dropping);                                // the bottle has no label
   }
 
   @Test

@@ -114,10 +114,11 @@ final class SwingTransferPrompts implements TransferPrompts {
   }
 
   @Override
-  public void drops(String title, String what, int goal, BooleanSupplier addDrop,
+  public void drops(String title, String what, int goal, int alreadyIn, BooleanSupplier addDrop,
       BooleanSupplier removeDrop) {
     int[] added = {0};
-    JLabel counter = new JLabel(counterText(0, goal), JLabel.CENTER);
+    // the total in the container, so 15 drops, Done, then 8 more reads "23 / 20"
+    JLabel counter = new JLabel(counterText(alreadyIn, goal), JLabel.CENTER);
     counter.setFont(counter.getFont().deriveFont(Font.BOLD, 28f));
     JButton add = new JButton("+ Add a drop of " + what);
     // Undo can't be pressed while this prompt is open, so an extra drop is taken back here.
@@ -126,7 +127,7 @@ final class SwingTransferPrompts implements TransferPrompts {
     add.addActionListener(event -> {
       if (addDrop.getAsBoolean()) {
         added[0]++;
-        counter.setText(counterText(added[0], goal));
+        counter.setText(counterText(alreadyIn + added[0], goal));
         remove.setEnabled(true);
       }
     });
@@ -134,7 +135,7 @@ final class SwingTransferPrompts implements TransferPrompts {
       // only drops from this prompt: earlier ones belong to other actions on the undo list
       if (added[0] > 0 && removeDrop.getAsBoolean()) {
         added[0]--;
-        counter.setText(counterText(added[0], goal));
+        counter.setText(counterText(alreadyIn + added[0], goal));
         remove.setEnabled(added[0] > 0);
       }
     });

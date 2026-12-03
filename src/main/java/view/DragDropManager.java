@@ -280,7 +280,9 @@ class DragDropManager {
 
   private void countDrops(ItemState source, ItemState target) {
     int goal = TransferRouter.dropGoal(instruction.get());
-    openDropCounter(source.getLabel(), goal,
+    // a dropper bottle has no label, so it's named by what it holds, e.g. "HCl"
+    String what = source.getLabel().isEmpty() ? source.getSubstance() : source.getLabel();
+    openDropCounter(what, goal, target.dropsOf(source.getSubstance()),
         () -> send(source.getId(), target.getId(), 1, "DROPS"));
   }
 
@@ -298,7 +300,8 @@ class DragDropManager {
             + "tube, Dispense), then drag the test tube onto the funnel.");
         return;
       }
-      openDropCounter("liquid", goal, () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
+      openDropCounter("liquid", goal, 0,
+          () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
       return;
     }
     boolean canDispense = holds > 0;
@@ -336,10 +339,10 @@ class DragDropManager {
   }
 
   // The drop counter, with the wait bar held still while it's open.
-  private void openDropCounter(String what, int goal, BooleanSupplier addDrop) {
+  private void openDropCounter(String what, int goal, int alreadyIn, BooleanSupplier addDrop) {
     pauseClock.run();
     try {
-      prompts.drops(title.get(), what, goal, addDrop, this::undoLast);
+      prompts.drops(title.get(), what, goal, alreadyIn, addDrop, this::undoLast);
     } finally {
       resumeClock.run();
     }

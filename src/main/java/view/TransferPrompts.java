@@ -73,7 +73,8 @@ interface TransferPrompts {
       double holds, double available, int pumps);
 
   /**
-   * Shows a counter with an add-a-drop button and a take-one-back button. Each add calls
+   * Shows a counter with an add-a-drop button and a take-one-back button. The counter starts
+   * from the drops already in the container, so it shows the total. Each add calls
    * {@code addDrop}, which says whether the drop went in; the counter only counts the ones that
    * did. Take one back calls {@code removeDrop} (an Undo of the last drop) and only works on
    * drops added in this prompt. Returns when the student is done.
@@ -81,10 +82,11 @@ interface TransferPrompts {
    * @param title the prompt's title
    * @param what what is being dropped, e.g. "NaOH"
    * @param goal how many drops the step asks for, or 0 if it does not say
+   * @param alreadyIn drops of it already in the container, from earlier
    * @param addDrop adds one drop, returning false if it was refused
    * @param removeDrop takes back the last drop, returning false if nothing was undone
    */
-  void drops(String title, String what, int goal, BooleanSupplier addDrop,
+  void drops(String title, String what, int goal, int alreadyIn, BooleanSupplier addDrop,
       BooleanSupplier removeDrop);
 
   /**

@@ -13,6 +13,7 @@ import entity.LabItem;
 import entity.Peak;
 import entity.Range;
 import entity.Scale;
+import entity.StockBottle;
 import entity.Substances;
 import entity.UnknownSample;
 import entity.Vec2;
@@ -56,6 +57,27 @@ class LabStateMapperTest {
     tube.setLabel("A");
 
     assertEquals("A", find(LabStateMapper.from(lab), "conical_tube-1").getLabel());
+  }
+
+  @Test
+  void aTubeSaysHowManyDropsOfEachReagentAreInIt() {
+    Lab lab = lab();
+    Vessel tube = put(lab, "test_tube");
+    tube.getMixture().add(Substances.HCL, 15 * StockBottle.DROP_ML);   // 15 drops, then Done
+    tube.getMixture().add(Substances.HCL, 8 * StockBottle.DROP_ML);    // 8 more
+
+    ItemData shown = find(LabStateMapper.from(lab), "test_tube-1");
+
+    assertEquals(23, shown.dropsOf("HCl"));
+    assertEquals(0, shown.dropsOf("NaOH"));
+  }
+
+  @Test
+  void aDropperBottleSaysWhatItHolds() {
+    Lab lab = lab();
+    put(lab, "hcl_bottle");
+
+    assertEquals("HCl", find(LabStateMapper.from(lab), "hcl_bottle-1").getSubstance());
   }
 
   @Test
