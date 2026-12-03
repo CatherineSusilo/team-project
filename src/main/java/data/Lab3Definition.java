@@ -170,11 +170,13 @@ public final class Lab3Definition {
         "Mix the conical tube 30 times with the same pipette.",
         List.of(), false,
         List.of(new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX))));
-    // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube
+    // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube,
+    // with the same pipette as A7 (lab manual: "the same Pasteur pipette as the previous step")
     steps.add(new MultiPartStep(steps.size(), "A8 Separate the layers",
-        "Let the layers settle, then move the aqueous layer to the test tube with a new "
-            + "pipette.",
-        "Wait for the layers to separate, then move the bottom (water) layer into the test tube.",
+        "Let the layers settle, then move the aqueous layer to the test tube with the same "
+            + "pipette you mixed with.",
+        "Wait for the layers to separate, then use your mixing pipette to move the bottom "
+            + "(water) layer into the test tube. Leave a little behind so no ether comes along.",
         List.of("pipette"), false,
         List.of(new TimerStep(ItemType.CONICAL_TUBE, Mixture.SETTLE_MINUTES),
             new SeparateLayersStep(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE, 0.8))));
