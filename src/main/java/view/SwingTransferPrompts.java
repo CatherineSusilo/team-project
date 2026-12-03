@@ -5,8 +5,11 @@ import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.function.BooleanSupplier;
@@ -53,7 +56,12 @@ final class SwingTransferPrompts implements TransferPrompts {
     if (answer != JOptionPane.OK_OPTION) {
       return OptionalDouble.empty();
     }
-    return OptionalDouble.of(valueOf(spinner));
+    String tooMuch = overTheMost(typedValue(spinner), max, unit);
+    if (tooMuch != null) {
+      tooMuch(tooMuch);                    // nothing happens, so the student can try again
+      return OptionalDouble.empty();
+    }
+    return OptionalDouble.of(chosen(spinner));
   }
 
   @Override
@@ -110,7 +118,96 @@ final class SwingTransferPrompts implements TransferPrompts {
     if (answer != JOptionPane.OK_OPTION) {
       return null;
     }
-    return new PipetteChoice(selected(buttons), valueOf(spinner));
+    String tooMuch = pipetteTooMuch(selected(buttons), typedValue(spinner), holds, available);
+    if (tooMuch != null) {
+      tooMuch(tooMuch);                    // nothing happens, so the student can try again
+      return null;
+    }
+    return new PipetteChoice(selected(buttons), chosen(spinner));
+  }
+
+  /**
+   * Why a pipette amount can't be done, or null if it can. The spinner would quietly use its
+   * most instead, so the student is told rather than surprised.
+   *
+   * @param mode what the student picked
+   * @param typed what they typed, in mL (pumps are never too many)
+   * @param holds what the pipette holds now, in mL
+   * @param available what the container holds, in mL
+   * @return what to tell the student, or null if it's fine
+   */
+  static String pipetteTooMuch(Mode mode, double typed, double holds, double available) {
+    if (mode == Mode.DRAW && isOver(typed, TransferRouter.PIPETTE_ML - holds, "mL")) {
+      String already = holds > 0 ? " It already has " + shown(holds, "mL") + " mL in it." : "";
+      return "A pipette only holds " + shown(TransferRouter.PIPETTE_ML, "mL") + " mL." + already;
+    }
+    if (mode == Mode.DRAW && isOver(typed, available, "mL")) {
+      return "There's only " + shown(available, "mL") + " mL to draw up.";
+    }
+    if (mode == Mode.DISPENSE && isOver(typed, holds, "mL")) {
+      return "The pipette only has " + shown(holds, "mL") + " mL in it.";
+    }
+    return null;
+  }
+
+  /**
+   * Why an amount is too much, or null if it isn't.
+   *
+   * @param typed what the student typed
+   * @param max the most allowed
+   * @param unit "mL" or "g"
+   * @return what to tell the student, or null if it's fine
+   */
+  static String overTheMost(double typed, double max, String unit) {
+    if (!isOver(typed, max, unit)) {
+      return null;
+    }
+    return "That's too much: the most here is " + shown(max, unit) + " " + unit + ".";
+  }
+
+  // Over the limit by more than the spinner can show: it rounds to 0.01 mL (0.001 g), so a
+  // limit of 0.237 mL shows as "0.24", and pressing OK on that mustn't count as too much.
+  private static boolean isOver(double typed, double limit, String unit) {
+    return typed > limit + ("g".equals(unit) ? 0.0005 : 0.005);
+  }
+
+  // An amount the way the spinner shows it: "2.0", "0.24", or "0.150" for grams.
+  static String shown(double amount, String unit) {
+    return new DecimalFormat("g".equals(unit) ? "0.000" : "0.0#",
+        DecimalFormatSymbols.getInstance(Locale.ROOT)).format(amount);
+  }
+
+  private void tooMuch(String message) {
+    JOptionPane.showMessageDialog(owner.get(), message, "Too much",
+        JOptionPane.WARNING_MESSAGE);
+  }
+
+  // What the student typed, even if it's over the spinner's most (which would otherwise be
+  // thrown away). Untouched text is the spinner's own value, not its rounded display.
+  private static double typedValue(JSpinner spinner) {
+    double value = ((Number) spinner.getValue()).doubleValue();
+    if (spinner.getEditor() instanceof JSpinner.NumberEditor) {
+      JSpinner.NumberEditor editor = (JSpinner.NumberEditor) spinner.getEditor();
+      String text = editor.getTextField().getText().trim();
+      if (text.equals(editor.getFormat().format(value))) {
+        return value;
+      }
+      try {
+        return editor.getFormat().parse(text).doubleValue();
+      } catch (java.text.ParseException e) {
+        // fall through to the spinner's value
+      }
+    }
+    return value;
+  }
+
+  // The amount to use once it's known not to be too much: what was typed, kept within the
+  // spinner's range (a value a hair over the most, within its rounding, becomes the most).
+  private static double chosen(JSpinner spinner) {
+    SpinnerNumberModel model = (SpinnerNumberModel) spinner.getModel();
+    double most = ((Number) model.getMaximum()).doubleValue();
+    double least = ((Number) model.getMinimum()).doubleValue();
+    return Math.max(least, Math.min(most, typedValue(spinner)));
   }
 
   @Override
@@ -205,14 +302,5 @@ final class SwingTransferPrompts implements TransferPrompts {
         step));
     spinner.setEditor(new JSpinner.NumberEditor(spinner, grams ? "0.000" : "0.0#"));
     return spinner;
-  }
-
-  private static double valueOf(JSpinner spinner) {
-    try {
-      spinner.commitEdit();
-    } catch (java.text.ParseException e) {
-      // keep the last good value
-    }
-    return ((Number) spinner.getValue()).doubleValue();
   }
 }
