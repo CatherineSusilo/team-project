@@ -385,7 +385,7 @@ class AmountRuleTest {
         StockBottle.DROP_ML, null, "");
 
     assertEquals("Too much ether dissolves your product: the most is 3 drops. "
-        + "Press Undo once for each extra drop.", new AmountRule().check(rinse, drop));
+        + "Undo and add fewer.", new AmountRule().check(rinse, drop));
   }
 
   @Test

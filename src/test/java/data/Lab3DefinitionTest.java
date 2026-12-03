@@ -1079,7 +1079,7 @@ class Lab3DefinitionTest {
     }
     assertEquals(StepStatus.MISTAKE, lab.status());
     assertEquals("Too much ether dissolves your product: the most is 3 drops. "
-        + "Press Undo once for each extra drop.", lab.message());
+        + "Undo and add fewer.", lab.message());
   }
 
   /** B4 at its real index (12) with every rule, after 12 steps that are already done. */

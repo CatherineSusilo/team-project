@@ -41,15 +41,16 @@ public final class AmountRule implements MistakeRule {
         continue;
       }
       // Drops are said without a count: the mistake stays as first written while more drops go
-      // in, so "21 drops" would be wrong by drop 25. Each drop is its own Undo.
+      // in, so "21 drops" would be wrong by drop 25.
       if (isEtherRinse(measured, step.amountSubstance())) {
-        // B4: the ether goes on in drops, and too much of it washes the product away
+        // B4: too much ether washes the product away. It can arrive in one pour, which one
+        // Undo takes back whole, so there's no "once per drop" here.
         return String.format(Locale.ROOT, "Too much ether dissolves your product: the most is "
-            + "%d drops. Press Undo once for each extra drop.",
-            Math.round(allowed.getHi() / StockBottle.DROP_ML));
+            + "%d drops. Undo and add fewer.", Math.round(allowed.getHi() / StockBottle.DROP_ML));
       }
       if (isReagent(step.amountSubstance())) {
-        // Reagents come in drops, so say it in drops: "That's more than 10 drops."
+        // NaOH and HCl only come from dropper bottles, one drop (and one Undo) at a time:
+        // "That's more than 10 drops."
         return String.format(Locale.ROOT, "That's more than %d drops. Press Undo once for each "
             + "extra drop.", Math.round(allowed.getHi() / StockBottle.DROP_ML));
       }
