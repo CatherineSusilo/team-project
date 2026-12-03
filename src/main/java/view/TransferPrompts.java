@@ -67,10 +67,11 @@ interface TransferPrompts {
    * @param holds how much the pipette holds now, in mL
    * @param available how much the vessel holds, in mL
    * @param pumps the pre-filled number of pumps
+   * @param drawStart the most a draw starts at, e.g. 0.5 mL when the step adds drops (B4)
    * @return the choice, or null if the student cancelled
    */
   PipetteChoice pipette(String title, boolean canDispense, boolean canDraw, boolean canPump,
-      double holds, double available, int pumps);
+      double holds, double available, int pumps, double drawStart);
 
   /**
    * Shows a counter with an add-a-drop button and a take-one-back button. The counter starts

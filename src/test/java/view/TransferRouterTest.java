@@ -69,4 +69,18 @@ class TransferRouterTest {
     assertEquals("", TransferRouter.contentsOf(item("CONICAL_TUBE")));
     assertEquals(6.0, TransferRouter.defaultSolventMl(item("GRADUATED_CYLINDER")), 1e-9);
   }
+
+  @Test
+  void aDrawStartsSmallInAStepThatAddsDrops() {
+    // B4: the rinse is 2-3 drops, so pressing OK mustn't draw a full pipette of ether
+    assertEquals(0.5, TransferRouter.drawStart(
+        "Rinse the solid with 2-3 drops of cold ether from a new pipette.", 2.0), 1e-9);
+    assertEquals(0.3, TransferRouter.drawStart("Rinse with 2-3 drops.", 0.3), 1e-9);  // less left
+  }
+
+  @Test
+  void aDrawStartsFullAnywhereElse() {
+    assertEquals(2.0, TransferRouter.drawStart(
+        "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.", 2.0), 1e-9);
+  }
 }

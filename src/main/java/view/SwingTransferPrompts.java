@@ -66,7 +66,7 @@ final class SwingTransferPrompts implements TransferPrompts {
 
   @Override
   public PipetteChoice pipette(String title, boolean canDispense, boolean canDraw,
-      boolean canPump, double holds, double available, int pumps) {
+      boolean canPump, double holds, double available, int pumps, double drawStart) {
     Map<Mode, JRadioButton> buttons = new EnumMap<>(Mode.class);
     ButtonGroup group = new ButtonGroup();
     JPanel modes = new JPanel(new java.awt.GridLayout(0, 1));
@@ -96,7 +96,7 @@ final class SwingTransferPrompts implements TransferPrompts {
             : Math.min(available, TransferRouter.PIPETTE_ML - holds);
         model.setMaximum(most);
         model.setStepSize(ML_STEP);
-        model.setValue(most);
+        model.setValue(mode == Mode.DRAW ? Math.min(most, drawStart) : most);
         spinner.setEditor(new JSpinner.NumberEditor(spinner, "0.0#"));
         unit.setText("mL");
       }

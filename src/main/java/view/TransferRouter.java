@@ -32,6 +32,8 @@ final class TransferRouter {
 
   /** What a Pasteur pipette holds, in mL. */
   static final double PIPETTE_ML = 2.0;
+  /** Where a draw starts when the step adds drops: enough for a few, as B4's hint says. */
+  static final double DROPS_DRAW_ML = 0.5;
   static final double DEFAULT_GRAMS = 0.2;
   static final double MAX_GRAMS = 5.0;
 
@@ -128,6 +130,18 @@ final class TransferRouter {
       default:
         return OTHER_DEFAULT_ML;
     }
+  }
+
+  /**
+   * Where a pipette draw starts. In a step that adds drops (B4 rinses with 2-3), starting at a
+   * full pipette would draw far too much, so it starts at 0.5 mL, as B4's hint says.
+   *
+   * @param instruction the step's instruction
+   * @param most the most the pipette can draw here, in mL
+   * @return the amount to pre-fill, in mL
+   */
+  static double drawStart(String instruction, double most) {
+    return dropGoal(instruction) > 0 ? Math.min(most, DROPS_DRAW_ML) : most;
   }
 
   /**

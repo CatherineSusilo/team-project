@@ -252,7 +252,8 @@ class DragDropManager {
       case DRAW:
         double room = TransferRouter.PIPETTE_ML - TransferRouter.volumeOf(target);
         askMl("Draw up from " + source.getLabel(), source, target,
-            Math.min(room, TransferRouter.volumeOf(source)), room);
+            TransferRouter.drawStart(instruction.get(),
+                Math.min(room, TransferRouter.volumeOf(source))), room);
         return true;
       case PIPETTE:
         usePipette(source, target);
@@ -314,7 +315,8 @@ class DragDropManager {
     }
     TransferPrompts.PipetteChoice choice = prompts.pipette("Pipette and "
         + target.getLabel(), canDispense, canDraw, canPump, holds, available,
-        TransferRouter.pumpGoal(title.get(), instruction.get()));
+        TransferRouter.pumpGoal(title.get(), instruction.get()),
+        TransferRouter.drawStart(instruction.get(), TransferRouter.PIPETTE_ML));
     if (choice == null || choice.getAmount() <= 0) {
       return;
     }

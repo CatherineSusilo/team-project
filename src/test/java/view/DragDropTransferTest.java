@@ -59,7 +59,7 @@ class DragDropTransferTest {
 
     @Override
     public PipetteChoice pipette(String title, boolean canDispense, boolean canDraw,
-        boolean canPump, double holds, double available, int pumps) {
+        boolean canPump, double holds, double available, int pumps, double drawStart) {
       return null;
     }
 
