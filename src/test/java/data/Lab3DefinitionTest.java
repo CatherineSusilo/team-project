@@ -1321,5 +1321,45 @@ class Lab3DefinitionTest {
     assertTrue(b6.expects(new Action(ActionKind.MOVE_LIQUID, "funnel-1", "watch_glass-1",
         0.150, null, "")));
   }
-}
 
+  // ----- Topping up a cylinder (PR #64 review) -----
+
+  private static final int B3 = 11;
+
+  /** B3 with the real mistake rules, the water cylinder nearly empty after A5 and A9. */
+  private static Lab atB3LowOnWater(Vessel water) {
+    Lab lab = new Lab(List.of(Lab3Definition.steps().get(B3)), Lab3Definition.rules(),
+        new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+    water.setLabel("water");
+    water.getMixture().add(Substances.WATER, 0.5);   // A3 5 mL - A5 2.5 mL - A9 2 mL
+    water.makeCold();
+    lab.getBench().addItem(water, new Vec2(0, 0));
+    lab.getBench().addItem(new StockBottle("water_bottle-1", ItemType.SOLVENT_BOTTLE,
+        new Vec2(0, 0), Substances.WATER), new Vec2(0, 0));
+    lab.getBench().addItem(new StockBottle("ether_bottle-1", ItemType.SOLVENT_BOTTLE,
+        new Vec2(0, 0), Substances.ETHER), new Vec2(0, 0));
+    return lab;
+  }
+
+  @Test
+  void b3LetsTheStudentTopUpTheWaterCylinderFromTheBottle() {
+    Vessel water = new Vessel("cylinder-1", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+    Lab lab = atB3LowOnWater(water);
+
+    water.getMixture().add(Substances.WATER, 2);     // what TransferContents does
+    lab.record(new Action(ActionKind.ADD, "water_bottle-1", "cylinder-1", 2, null, ""));
+
+    assertEquals(StepStatus.INCOMPLETE, lab.status(), lab.message());
+  }
+
+  @Test
+  void b3StillFlagsEtherPouredIntoTheWaterCylinder() {
+    Vessel water = new Vessel("cylinder-1", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0), 10, 25);
+    Lab lab = atB3LowOnWater(water);
+
+    water.getMixture().add(Substances.ETHER, 2);
+    lab.record(new Action(ActionKind.ADD, "ether_bottle-1", "cylinder-1", 2, null, ""));
+
+    assertEquals("Et2O goes in the cylinder labeled ether.", lab.message());
+  }
+}
