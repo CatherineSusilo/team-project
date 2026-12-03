@@ -334,7 +334,7 @@ class Lab3DefinitionTest {
     lab.record(new Action(ActionKind.ADD, "naoh_bottle-1", conical.getId(),
         StockBottle.DROP_ML, null, ""));
     assertEquals(StepStatus.MISTAKE, lab.status());
-    assertEquals("That's too much: 11 drops, and the most is 10 drops. Undo and add fewer.",
+    assertEquals("That's more than 10 drops. Press Undo once for each extra drop.",
         lab.message());
   }
 
@@ -689,7 +689,7 @@ class Lab3DefinitionTest {
     lab.record(new Action(ActionKind.ADD, "hcl_bottle-1", testTube.getId(),
         StockBottle.DROP_ML, null, ""));
     assertEquals(StepStatus.MISTAKE, lab.status());
-    assertEquals("That's too much: 21 drops, and the most is 20 drops. Undo and add fewer.",
+    assertEquals("That's more than 20 drops. Press Undo once for each extra drop.",
         lab.message());
   }
 
@@ -1078,8 +1078,8 @@ class Lab3DefinitionTest {
       dropOnFunnel(lab, flask);
     }
     assertEquals(StepStatus.MISTAKE, lab.status());
-    assertEquals("Too much ether dissolves your product: 4 drops, and the most is 3 drops. "
-        + "Undo and add fewer.", lab.message());
+    assertEquals("Too much ether dissolves your product: the most is 3 drops. "
+        + "Press Undo once for each extra drop.", lab.message());
   }
 
   /** B4 at its real index (12) with every rule, after 12 steps that are already done. */

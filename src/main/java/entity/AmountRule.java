@@ -40,18 +40,18 @@ public final class AmountRule implements MistakeRule {
       if (amount <= allowed.getHi() + TOLERANCE) {
         continue;
       }
+      // Drops are said without a count: the mistake stays as first written while more drops go
+      // in, so "21 drops" would be wrong by drop 25. Each drop is its own Undo.
       if (isEtherRinse(measured, step.amountSubstance())) {
         // B4: the ether goes on in drops, and too much of it washes the product away
-        return String.format(Locale.ROOT, "Too much ether dissolves your product: %d drops, "
-            + "and the most is %d drops. Undo and add fewer.",
-            Math.round(amount / StockBottle.DROP_ML),
+        return String.format(Locale.ROOT, "Too much ether dissolves your product: the most is "
+            + "%d drops. Press Undo once for each extra drop.",
             Math.round(allowed.getHi() / StockBottle.DROP_ML));
       }
       if (isReagent(step.amountSubstance())) {
-        // Reagents come in drops, so say it in drops: "11 drops, and the most is 10 drops".
-        return String.format(Locale.ROOT, "That's too much: %d drops, and the most is %d "
-            + "drops. Undo and add fewer.", Math.round(amount / StockBottle.DROP_ML),
-            Math.round(allowed.getHi() / StockBottle.DROP_ML));
+        // Reagents come in drops, so say it in drops: "That's more than 10 drops."
+        return String.format(Locale.ROOT, "That's more than %d drops. Press Undo once for each "
+            + "extra drop.", Math.round(allowed.getHi() / StockBottle.DROP_ML));
       }
       return String.format(Locale.ROOT, "That's too much: %.1f mL, and the most is %.1f mL. "
           + "Undo and add less.", amount, allowed.getHi());
