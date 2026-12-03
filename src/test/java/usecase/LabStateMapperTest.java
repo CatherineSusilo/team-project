@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data.Lab3Definition;
+import entity.Action;
+import entity.ActionKind;
 import entity.ApiType;
 import entity.ItemFactory;
 import entity.ItemTemplates;
@@ -164,5 +166,49 @@ class LabStateMapperTest {
     assertEquals(1750, peaks.get(0).getWavenumber(), 1e-9);
     assertEquals("C=O (ester)", peaks.get(0).getChosenLabel());
     assertEquals("", peaks.get(1).getChosenLabel());                // not labelled yet
+  }
+
+  @Test
+  void a1ShowsTheStudentsOwnBatchLetter() {
+    LabStateData state = LabStateMapper.from(
+        Lab3Definition.create(new UnknownSample('B', ApiType.ASPIRIN)));
+
+    assertEquals("Record your batch letter, B, in your notebook.", state.getInstruction());
+    assertEquals("Write your batch letter, B, in your notebook, then press Next.",
+        state.getMessage());
+  }
+
+  @Test
+  void a2ShowsTheStudentsOwnBatchLetter() {
+    Lab lab = Lab3Definition.create(new UnknownSample('B', ApiType.ASPIRIN));
+    lab.advance();                                    // A1 is done as soon as it's shown
+
+    LabStateData state = LabStateMapper.from(lab);
+
+    assertEquals("Label the conical tube \"B\" and the test tube \"aqueous\".",
+        state.getInstruction());
+    assertFalse(state.getMessage().contains(UnknownSample.BATCH), state.getMessage());
+  }
+
+  @Test
+  void aMistakeThatRepeatsTheHintShowsTheLetterToo() {
+    Lab lab = Lab3Definition.create(new UnknownSample('B', ApiType.ASPIRIN));
+    lab.advance();
+    // a pour isn't part of A2, so OrderRule repeats A2's hint as the mistake
+    lab.record(new Action(ActionKind.MOVE_LIQUID, "x", "y", 1, null, ""));
+
+    String message = LabStateMapper.from(lab).getMessage();
+
+    assertTrue(message.contains("conical tube \"B\""), message);
+  }
+
+  @Test
+  void aLabWithNoUnknownStillShowsItsSteps() {
+    // a save with no "unknown" field loads with a null unknown
+    LabStateData state = LabStateMapper.from(Lab3Definition.create(null));
+
+    assertEquals("Record your batch letter, A or B, in your notebook.", state.getInstruction());
+    assertEquals("Write your batch letter, A or B, in your notebook, then press Next.",
+        state.getMessage());
   }
 }

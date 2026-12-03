@@ -62,6 +62,9 @@ public final class Lab3Definition {
 
   private static final String NEED_IT = "Drag what you need from the tray onto the bench.";
 
+  // The student's batch letter, filled in when a step is shown (A1, A2).
+  private static final String BATCH = UnknownSample.BATCH;
+
   // A5: pipette pumps so most of the solid dissolves (lab manual: about 1 minute).
   private static final int A5_MIXES = 15;
 
@@ -111,15 +114,17 @@ public final class Lab3Definition {
   public static List<LabStep> steps() {
     List<LabStep> steps = new ArrayList<>();
     // A1: a prompt to write the batch letter in the notebook; nothing to check, so it's done
-    // straight away (the notebook is free text, and the prof wants completion, not grading)
+    // straight away (the notebook is free text, and the prof wants completion, not grading).
+    // BATCH becomes the student's own letter when the step is shown (LabStateMapper).
     steps.add(new CheckStep(steps.size(), "A1 Record the unknown",
-        "Record the batch letter of your unknown sample in your notebook.",
-        "Write your batch letter in your notebook, then press Next.", List.of(), false,
-        lab -> true, Lab3Definition::isBenchAction));
+        "Record your batch letter, " + BATCH + ", in your notebook.",
+        "Write your batch letter, " + BATCH + ", in your notebook, then press Next.", List.of(),
+        false, lab -> true, Lab3Definition::isBenchAction));
     // A2: the conical tube says the batch letter and the test tube says "aqueous"
     steps.add(new CheckStep(steps.size(), "A2 Label the tubes",
-        "Label the conical tube with your batch letter and the test tube \"aqueous\".",
-        "Label the conical tube with your batch letter and the test tube \"aqueous\".",
+        "Label the conical tube \"" + BATCH + "\" and the test tube \"aqueous\".",
+        "Right-click a tube and choose Write a label. Label the conical tube \"" + BATCH
+            + "\" and the test tube \"aqueous\".",
         List.of("conical_tube", "test_tube"), false, Lab3Definition::tubesLabelled,
         Lab3Definition::isSetupAction));
     // A3: two cylinders labelled water and ether, 5-7 mL in each, and the ether covered
@@ -148,7 +153,8 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "A5 Dissolve in the solvents",
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.",
         "Use a pipette to move about 4 mL of ether and 2 mL of water from the cylinders into "
-            + "the conical tube, then mix it 15 times with a new pipette.",
+            + "the conical tube, then mix it 15 times with a new pipette. Keep this mixing "
+            + "pipette: you'll use it to mix and move the layers until A9.",
         List.of("pipette"), false,
         List.of(new AddSolventStep(ItemType.CONICAL_TUBE, Substances.ETHER, new Range(3.5, 4.5)),
             new AddSolventStep(ItemType.CONICAL_TUBE, Substances.WATER, new Range(1.5, 2.5)),
@@ -162,14 +168,16 @@ public final class Lab3Definition {
     // A7: 30 pumps with the same pipette, after the NaOH, so all the solid dissolves
     steps.add(new MultiPartStep(steps.size(), "A7 Mix",
         "Mix about 30 times with the same pipette until all the solid dissolves.",
-        "Mix the conical tube 30 times with the same pipette.",
+        "Mix the conical tube 30 times with the pipette you mixed with in A5.",
         List.of(), false,
         List.of(new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX))));
-    // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube
+    // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube,
+    // with the same pipette as A7 (lab manual: "the same Pasteur pipette as the previous step")
     steps.add(new MultiPartStep(steps.size(), "A8 Separate the layers",
-        "Let the layers settle, then move the aqueous layer to the test tube with a new "
-            + "pipette.",
-        "Wait for the layers to separate, then move the bottom (water) layer into the test tube.",
+        "Let the layers settle, then move the aqueous layer to the test tube with the same "
+            + "pipette you mixed with.",
+        "Wait for the layers to separate, then use your mixing pipette to move the bottom "
+            + "(water) layer into the test tube. Leave a little behind so no ether comes along.",
         List.of("pipette"), false,
         List.of(new TimerStep(ItemType.CONICAL_TUBE, Mixture.SETTLE_MINUTES),
             new SeparateLayersStep(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE, 0.8))));
@@ -177,9 +185,9 @@ public final class Lab3Definition {
     // water layer combined with the first one in the test tube
     steps.add(new MultiPartStep(steps.size(), "A9 Second wash",
         "Add about 2 mL water, mix, let it settle, and combine the aqueous layers.",
-        "Add about 2 mL of water to the conical tube, mix it 30 times, wait for the layers to "
-            + "separate, then move the bottom (water) layer into the test tube. Too much? Undo "
-            + "and add about 2 mL.",
+        "Add about 2 mL of water from your water cylinder to the conical tube, mix it 30 times "
+            + "with your mixing pipette, wait for the layers to separate, then move the bottom "
+            + "(water) layer into the test tube. Too much? Undo and add about 2 mL.",
         List.of("pipette"), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 Lab3Definition::secondWashAdded, Lab3Definition::isBenchAction),
@@ -199,8 +207,10 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "B2 Ice bath and filtration setup",
         "Cool the test tube in the ice bath for 10 minutes. Meanwhile, cool both cylinders "
             + "and set up the filtration.",
-        "Put the test tube and both cylinders in the ice bath. Clamp the flask, put the funnel "
-            + "on it and add filter paper.",
+        "Put the test tube and both cylinders in the ice bath. You need about 2 mL of water and "
+            + "1 mL of ether, so top the cylinders up from the bottles if they're low. Clamp the "
+            + "flask, put the funnel on it and add filter paper (right-click the funnel, then Add "
+            + "filter paper).",
         List.of("ice_bath", "clamp_stand", "flask", "funnel"), false,
         List.of(new PrecipitateStep(ItemType.TEST_TUBE, 10),
             new CheckStep(steps.size(), "", "", "", List.of(), false,
@@ -210,15 +220,17 @@ public final class Lab3Definition {
     // B3: the solid onto the funnel, then the test tube rinsed out onto it twice
     steps.add(new FilterStep(steps.size(), "B3 Collect the solid",
         "Filter the solid onto the funnel and rinse it twice with 1 mL of cold water.",
-        "Tip the test tube onto the funnel, then rinse it out twice with 1 mL of cold water.",
+        "Pour the test tube onto the funnel. Then rinse twice: put 1 mL of cold water from your "
+            + "cylinder into the test tube with a pipette, then pour the test tube onto the "
+            + "funnel.",
         List.of("pipette"), 2));
     // B4: 2-3 drops (0.10-0.15 mL) of cold ether onto the solid from a new pipette. They run
     // through the funnel into the filtration flask, so that's where they're measured. Cold =
     // the ether cylinder was in the ice bath (B2).
     steps.add(new MultiPartStep(steps.size(), "B4 Ether rinse",
         "Rinse the solid with 2-3 drops of cold ether from a new pipette.",
-        "Draw a little cold ether into a new pipette, then drop 2-3 drops onto the solid. "
-            + "Too many? Undo and try again.",
+        "Draw up 0.5 mL of cold ether into a new, dry pipette, then drop 2-3 drops onto the "
+            + "solid. Too many? Undo and try again.",
         List.of("pipette"), false,
         List.of(new AddSolventStep(ItemType.FILTRATION_FLASK, Substances.ETHER,
                 new Range(0.10, 0.15)),
@@ -236,9 +248,10 @@ public final class Lab3Definition {
     // B6: the solid scraped onto the watch glass and weighed with it (for the % recovery). The
     // glass has to weigh more than it did empty in B5, so re-weighing it empty doesn't count.
     steps.add(new MultiPartStep(steps.size(), "B6 Weigh the product",
-        "Weigh the solid on the watch glass. The % recovery will show here.",
-        "Scrape all the solid from the funnel onto the watch glass, then put the glass on the "
-            + "scale.",
+        "Weigh the solid on the watch glass and describe how it looks in your notebook. The % "
+            + "recovery will show here.",
+        "Drag the funnel onto the watch glass to scrape the solid off, then re-weigh the glass. "
+            + "If it's still on the scale, the reading updates.",
         List.of(), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 lab -> lab.getRecord().getFinalMassG() > lab.getRecord().getWatchGlassMassG(),

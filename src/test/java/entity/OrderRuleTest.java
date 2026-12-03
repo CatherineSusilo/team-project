@@ -29,4 +29,30 @@ class OrderRuleTest {
 
     assertEquals("Add the NaOH first.", new OrderRule().check(lab, mix));
   }
+
+  /** A step that expects nothing but moves, with a water bottle, a cylinder and a test tube. */
+  private static Lab labWithBottles() {
+    Lab lab = labExpecting(ActionKind.MOVE);
+    lab.getBench().addItem(new StockBottle("water_bottle-1", ItemType.SOLVENT_BOTTLE,
+        new Vec2(0, 0), Substances.WATER), new Vec2(0, 0));
+    lab.getBench().addItem(new Vessel("cylinder-1", ItemType.GRADUATED_CYLINDER, new Vec2(0, 0),
+        10, 25), new Vec2(0, 0));
+    lab.getBench().addItem(new Vessel("test_tube-1", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8),
+        new Vec2(0, 0));
+    return lab;
+  }
+
+  @Test
+  void toppingUpACylinderFromABottleIsNeverOutOfOrder() {
+    Action topUp = new Action(ActionKind.ADD, "water_bottle-1", "cylinder-1", 2, null, "");
+
+    assertNull(new OrderRule().check(labWithBottles(), topUp));   // e.g. low on water in B3
+  }
+
+  @Test
+  void pouringABottleStraightIntoATubeIsStillOutOfOrder() {
+    Action pour = new Action(ActionKind.ADD, "water_bottle-1", "test_tube-1", 1, null, "");
+
+    assertEquals("Add the NaOH first.", new OrderRule().check(labWithBottles(), pour));
+  }
 }

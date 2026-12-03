@@ -43,7 +43,7 @@ class LabelRuleTest {
   void anotherLabelOnTheConicalTubeIsFlagged() {
     conical.setLabel("B");
 
-    assertEquals("Label it with your sample ID.", label("conical-1"));
+    assertEquals("Label it with your batch letter, A.", label("conical-1"));
   }
 
   @Test
