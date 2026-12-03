@@ -227,8 +227,8 @@ public final class Lab3Definition {
     // the ether cylinder was in the ice bath (B2).
     steps.add(new MultiPartStep(steps.size(), "B4 Ether rinse",
         "Rinse the solid with 2-3 drops of cold ether from a new pipette.",
-        "Draw a little cold ether into a new pipette, then drop 2-3 drops onto the solid. "
-            + "Too many? Undo and try again.",
+        "Draw up 0.5 mL of cold ether into a new, dry pipette, then drop 2-3 drops onto the "
+            + "solid. Too many? Undo and try again.",
         List.of("pipette"), false,
         List.of(new AddSolventStep(ItemType.FILTRATION_FLASK, Substances.ETHER,
                 new Range(0.10, 0.15)),
