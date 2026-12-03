@@ -132,14 +132,22 @@ public final class LabStateMapper {
       titles.add(each.getTitle());
     }
     boolean nextLocked = status != StepStatus.COMPLETE || !lab.hasNextStep();
-    // e.g. A2's "Label the conical tube {batch}" shows the student's own letter
-    UnknownSample unknown = lab.getUnknown();
     return new LabStateData(lab.getCurrentIndex(), lab.getStepCount(), titles,
-        step.getTitle(), unknown.fillIn(step.getInstruction()), status,
-        unknown.fillIn(lab.message()), nextLocked,
+        step.getTitle(), withBatch(lab, step.getInstruction()), status,
+        withBatch(lab, lab.message()), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
         meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()),
         recoveryWarning(lab.getRecord()), peaks(lab.getRecord()));
+  }
+
+  // e.g. A2's "Label the conical tube {batch}" shows the student's own letter. A save with no
+  // unknown still loads, so the screen says "A or B" rather than failing on every redraw.
+  private static String withBatch(Lab lab, String text) {
+    UnknownSample unknown = lab.getUnknown();
+    if (unknown == null) {
+      return text.replace(UnknownSample.BATCH, "A or B");
+    }
+    return unknown.fillIn(text);
   }
 
   // B8: each scanned peak with the label the student gave it ("" if none yet).

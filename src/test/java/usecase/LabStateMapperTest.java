@@ -201,4 +201,14 @@ class LabStateMapperTest {
 
     assertTrue(message.contains("conical tube \"B\""), message);
   }
+
+  @Test
+  void aLabWithNoUnknownStillShowsItsSteps() {
+    // a save with no "unknown" field loads with a null unknown
+    LabStateData state = LabStateMapper.from(Lab3Definition.create(null));
+
+    assertEquals("Record your batch letter, A or B, in your notebook.", state.getInstruction());
+    assertEquals("Write your batch letter, A or B, in your notebook, then press Next.",
+        state.getMessage());
+  }
 }
