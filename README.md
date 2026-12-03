@@ -96,9 +96,9 @@ The course asks for one user story and one use case per member. Working with a c
 | Team Member | MVP Use Case |
 |-------------|--------------|
 | Catherine Susilo | LoadDashboard, CheckQuiz, SubmitQuiz, SaveQuiz, ResetModule, SaveNotebook, ExportCompletion, ExportNotebook, SearchCompound |
-| Noon Galaleldin | NavigateStep, SpawnItem, MoveItem |
+| Noon Ibrahim | NavigateStep, SpawnItem, MoveItem |
 | Lily You | TransferContents, UseItem, Wait, GuessUnknown |
-| Daeun Lee | Undo, ShowCheckpoint, AnswerCheckpoint |
+| Daeun Lee | Undo, ShowCheckpoint, AnswerCheckpoint, mistake feedback (`MistakeRule`s) |
 
 ---
 
@@ -142,7 +142,6 @@ real API.
 
 ### UML Class Diagram
 
-<!-- TODO: export the v3 class diagram and save it as docs/uml-class-diagram.png -->
 ![UML class diagram](docs/uml-class-diagram.png)
 
 ### Sequence Diagrams
@@ -167,8 +166,8 @@ sequenceDiagram
     else allowed
         I->>D: pushSnapshot() (undo point)
         I->>I: change the entities, then lab.record(action)
-        I->>D: saveLab(lab)
         I->>P: prepareSuccessView(LabStateData)
+        I->>D: saveLab(lab) (a failed save adds a warning)
     end
     P->>VM: setState(...), firePropertyChanged()
     VM-->>View: property change
@@ -189,7 +188,8 @@ sequenceDiagram
     Student->>View: Next
     View->>CP: open(step, onContinue)
     Student->>CP: answer correctly, Continue
-    CP->>C: execute(forward)
+    CP-->>View: onContinue()
+    View->>C: execute(true)
     C->>I: execute(input data)
     I->>D: getLab()
     I->>I: advance() (only if the step is complete)
@@ -246,5 +246,5 @@ Or open the project in IntelliJ and run `app.LabApp`.
   (`view`/`data`/`app` → `adapter` → `usecase` → `entity`), only `view` and `app` use Swing, and
   `app.LabApp` only wires the pieces together.
 - **CI:** the tests and checkstyle run on every pull request (`.github/workflows`).
-- **Client:** the lab content and feedback were developed with Prof. Kylie from the Department of
-  Chemistry, using the CHM136 lab manual.
+- **Client:** the lab content and feedback were developed with Prof. Kylie Luska from the
+  Department of Chemistry, using the CHM136 lab manual.
