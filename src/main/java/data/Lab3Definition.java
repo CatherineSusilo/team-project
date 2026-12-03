@@ -208,7 +208,7 @@ public final class Lab3Definition {
         "Cool the test tube in the ice bath for 10 minutes. Meanwhile, cool both cylinders "
             + "and set up the filtration.",
         "Put the test tube and both cylinders in the ice bath. Clamp the flask, put the funnel "
-            + "on it and add filter paper.",
+            + "on it and add filter paper (right-click the funnel, then Add filter paper).",
         List.of("ice_bath", "clamp_stand", "flask", "funnel"), false,
         List.of(new PrecipitateStep(ItemType.TEST_TUBE, 10),
             new CheckStep(steps.size(), "", "", "", List.of(), false,
