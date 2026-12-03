@@ -246,9 +246,10 @@ public final class Lab3Definition {
     // B6: the solid scraped onto the watch glass and weighed with it (for the % recovery). The
     // glass has to weigh more than it did empty in B5, so re-weighing it empty doesn't count.
     steps.add(new MultiPartStep(steps.size(), "B6 Weigh the product",
-        "Weigh the solid on the watch glass. The % recovery will show here.",
-        "Scrape all the solid from the funnel onto the watch glass, then put the glass on the "
-            + "scale.",
+        "Weigh the solid on the watch glass and describe how it looks in your notebook. The % "
+            + "recovery will show here.",
+        "Drag the funnel onto the watch glass to scrape the solid off, then re-weigh the glass. "
+            + "If it's still on the scale, the reading updates.",
         List.of(), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 lab -> lab.getRecord().getFinalMassG() > lab.getRecord().getWatchGlassMassG(),
