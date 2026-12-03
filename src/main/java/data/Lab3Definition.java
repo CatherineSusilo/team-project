@@ -44,6 +44,7 @@ import entity.UnknownSample;
 import entity.UnsettledDrawRule;
 import entity.Vec2;
 import entity.Vessel;
+import entity.WashWaterRule;
 import entity.WeighStep;
 import entity.WrongTargetRule;
 import java.util.ArrayList;
@@ -97,8 +98,10 @@ public final class Lab3Definition {
    * @return the mistake rules
    */
   public static List<MistakeRule> rules() {
-    // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); B4 is step 12.
-    return List.of(new EarlyHclRule(9), new WrongTargetRule(), new NewPipetteRule(12),
+    // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); A9 is step 8 and B4
+    // is step 12.
+    return List.of(new EarlyHclRule(9), new WashWaterRule(8), new WrongTargetRule(),
+        new NewPipetteRule(12),
         new LabelRule(), new EtherInWaterCylinderRule(), new FilterPaperRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),
         new StirRodRule(), new CrossContaminationRule(),
