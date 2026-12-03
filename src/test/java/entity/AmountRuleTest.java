@@ -175,7 +175,7 @@ class AmountRuleTest {
     Vessel tube = labWith(new PartStep(0.6, Substances.NAOH), 6);
     tube.getMixture().add(Substances.NAOH, 1);
 
-    assertEquals("That's too much: 20 drops, and the most is 12 drops. Undo and add fewer.",
+    assertEquals("That's more than 12 drops. Press Undo once for each extra drop.",
         new AmountRule().check(lab, addTo(ActionKind.ADD)));
   }
 
@@ -184,7 +184,7 @@ class AmountRuleTest {
     Vessel tube = labWith(new PartStep(0.5, Substances.NAOH), 6);
     tube.getMixture().add(Substances.NAOH, 11 * StockBottle.DROP_ML);
 
-    assertEquals("That's too much: 11 drops, and the most is 10 drops. Undo and add fewer.",
+    assertEquals("That's more than 10 drops. Press Undo once for each extra drop.",
         new AmountRule().check(lab, addTo(ActionKind.ADD)));
   }
 
@@ -384,7 +384,7 @@ class AmountRuleTest {
     Action drop = new Action(ActionKind.MOVE_LIQUID, "pipette-1", "funnel-1",
         StockBottle.DROP_ML, null, "");
 
-    assertEquals("Too much ether dissolves your product: 4 drops, and the most is 3 drops. "
+    assertEquals("Too much ether dissolves your product: the most is 3 drops. "
         + "Undo and add fewer.", new AmountRule().check(rinse, drop));
   }
 

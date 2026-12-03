@@ -10,6 +10,7 @@ import java.awt.Component;
 import java.awt.Point;
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
 
@@ -30,6 +31,9 @@ class DragDropManager {
   private TransferPrompts prompts;
   private UseItemController use;
   private GuessUnknownController guess;
+  private Runnable undo = () -> { };
+  private Runnable pauseClock = () -> { };
+  private Runnable resumeClock = () -> { };
 
   /**
    * Creates the manager.
@@ -68,6 +72,27 @@ class DragDropManager {
     this.instruction = instructionText;
     this.title = titleText;
     this.prompts = questions;
+  }
+
+  /**
+   * Says how to undo, so the drop counter can take back the last drop.
+   *
+   * @param action undoes the last action, as the Undo button does
+   */
+  void enableUndo(Runnable action) {
+    this.undo = action;
+  }
+
+  /**
+   * Says how to hold the wait bar still while the drop counter is open, so nothing but drops
+   * gets an Undo point there and take-one-back always takes back a drop.
+   *
+   * @param pause stops the wait bar's clock
+   * @param resume starts it again
+   */
+  void pauseClockWhileDropping(Runnable pause, Runnable resume) {
+    this.pauseClock = pause;
+    this.resumeClock = resume;
   }
 
   /**
@@ -255,7 +280,9 @@ class DragDropManager {
 
   private void countDrops(ItemState source, ItemState target) {
     int goal = TransferRouter.dropGoal(instruction.get());
-    prompts.drops(title.get(), source.getLabel(), goal,
+    // a dropper bottle has no label, so it's named by what it holds, e.g. "HCl"
+    String what = source.getLabel().isEmpty() ? source.getSubstance() : source.getLabel();
+    openDropCounter(what, goal, target.dropsOf(source.getSubstance()),
         () -> send(source.getId(), target.getId(), 1, "DROPS"));
   }
 
@@ -273,7 +300,7 @@ class DragDropManager {
             + "tube, Dispense), then drag the test tube onto the funnel.");
         return;
       }
-      prompts.drops(title.get(), "liquid", goal,
+      openDropCounter("liquid", goal, 0,
           () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
       return;
     }
@@ -308,6 +335,23 @@ class DragDropManager {
   private boolean send(String sourceId, String targetId, double amount, String unit) {
     Object before = stateToken.get();
     transfer.execute(sourceId, targetId, amount, unit);
+    return stateToken.get() != before;
+  }
+
+  // The drop counter, with the wait bar held still while it's open.
+  private void openDropCounter(String what, int goal, int alreadyIn, BooleanSupplier addDrop) {
+    pauseClock.run();
+    try {
+      prompts.drops(title.get(), what, goal, alreadyIn, addDrop, this::undoLast);
+    } finally {
+      resumeClock.run();
+    }
+  }
+
+  // The drop counter's take-one-back: Undo, and whether it changed anything.
+  private boolean undoLast() {
+    Object before = stateToken.get();
+    undo.run();
     return stateToken.get() != before;
   }
 }

@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import adapter.controller.MoveItemController;
@@ -42,6 +43,13 @@ class DragDropTransferTest {
   private final BenchPanel bench = new BenchPanel(manager);
   private int dropsAsked;
   private int dropClicks;
+  private int takeBacks;          // how many times the fake presses Take one back
+  private int dropsTakenBack;
+  private int undos;
+  private boolean clockPaused;
+  private int counterOpenedAt;
+  private String dropping;
+  private boolean pausedWhileCounting;
 
   private final TransferPrompts prompts = new TransferPrompts() {
     @Override
@@ -56,11 +64,20 @@ class DragDropTransferTest {
     }
 
     @Override
-    public void drops(String title, String what, int goal, BooleanSupplier addDrop) {
+    public void drops(String title, String what, int goal, int alreadyIn,
+        BooleanSupplier addDrop, BooleanSupplier removeDrop) {
       dropsAsked++;
+      counterOpenedAt = alreadyIn;
+      dropping = what;
+      pausedWhileCounting = clockPaused;
       for (int i = 0; i < 3; i++) {
         if (addDrop.getAsBoolean()) {
           dropClicks++;
+        }
+      }
+      for (int i = 0; i < takeBacks; i++) {
+        if (removeDrop.getAsBoolean()) {
+          dropsTakenBack++;
         }
       }
     }
@@ -153,5 +170,53 @@ class DragDropTransferTest {
     manager.itemMoved("funnel-1", 400, 400);   // a plain move would hit the null MoveItem
     assertEquals(0.150, glass.getMixture().amountOf(Substances.ASPIRIN), 1e-9);
     assertTrue(funnel.getMixture().getLayers().isEmpty());
+  }
+
+  @Test
+  void takingADropBackRunsUndo() {
+    // Undo shows the restored lab, so the view model's items change
+    manager.enableUndo(() -> {
+      undos++;
+      viewModel.setState(usecase.LabStateMapper.from(lab));
+    });
+    takeBacks = 1;
+
+    manager.itemMoved("naoh-1", 200, 200);
+
+    assertEquals(1, undos);
+    assertEquals(1, dropsTakenBack);
+  }
+
+  @Test
+  void theWaitBarIsHeldStillOnlyWhileTheDropCounterIsOpen() {
+    manager.pauseClockWhileDropping(() -> clockPaused = true, () -> clockPaused = false);
+
+    manager.itemMoved("naoh-1", 200, 200);
+
+    assertTrue(pausedWhileCounting);
+    assertFalse(clockPaused);
+  }
+
+  @Test
+  void theCounterStartsFromTheDropsAlreadyInTheTube() {
+    ((Vessel) lab.getBench().getItem("conical-1")).getMixture()
+        .add(Substances.NAOH, 15 * StockBottle.DROP_ML);           // 15 drops, then Done
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+
+    manager.itemMoved("naoh-1", 200, 200);                         // opened again
+
+    assertEquals(15, counterOpenedAt);                             // 8 more will read 23
+    assertEquals("NaOH", dropping);                                // the bottle has no label
+  }
+
+  @Test
+  void aTakeBackThatUndoesNothingIsNotCounted() {
+    takeBacks = 1;                                  // no Undo wired up, so nothing changes
+
+    manager.itemMoved("naoh-1", 200, 200);
+
+    assertEquals(3, dropClicks);
+    assertEquals(0, dropsTakenBack);
   }
 }

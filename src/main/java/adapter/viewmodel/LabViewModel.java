@@ -54,7 +54,8 @@ public class LabViewModel {
     for (ItemData item : state.getItems()) {
       shown.add(new ItemState(item.getId(), item.getType(), item.getLabel(), item.getX(),
           item.getY(), item.getLayerPhases(), item.getLayerVolumes(), item.hasSolid(),
-          item.isSettled(), item.isCovered(), item.isCold(), item.getDisplay(), item.getPh()));
+          item.isSettled(), item.isCovered(), item.isCold(), item.getDisplay(), item.getPh(),
+          item.getSubstance(), item.getDrops()));
     }
     this.items = List.copyOf(shown);
   }

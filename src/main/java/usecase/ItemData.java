@@ -1,6 +1,7 @@
 package usecase;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * One item on the bench, as the views need to see it.
@@ -20,6 +21,8 @@ public final class ItemData {
   private final boolean cold;
   private final String display;
   private final double ph;
+  private final String substance;
+  private final Map<String, Integer> drops;
 
   /**
    * Creates the data.
@@ -44,6 +47,8 @@ public final class ItemData {
     this.cold = false;
     this.display = "";
     this.ph = 7;
+    this.substance = "";
+    this.drops = Map.of();
   }
 
   /**
@@ -66,6 +71,34 @@ public final class ItemData {
   public ItemData(String id, String type, String label, double x, double y,
       List<String> layerPhases, List<Double> layerVolumes, boolean hasSolid, boolean settled,
       boolean covered, boolean cold, String display, double ph) {
+    this(id, type, label, x, y, layerPhases, layerVolumes, hasSolid, settled, covered, cold,
+        display, ph, "", Map.of());
+  }
+
+  /**
+   * Creates an item with every fact the screen needs, including what a dropper bottle
+   * holds and how many drops of each reagent a container already has.
+   *
+   * @param id the item's id
+   * @param type the kind of item
+   * @param label what is written on it, or "" if nothing
+   * @param x where its centre is, horizontally
+   * @param y where its centre is, vertically
+   * @param layerPhases the phase of each layer inside it, bottom first
+   * @param layerVolumes the volume in mL of each layer, in the same order
+   * @param hasSolid whether any layer holds undissolved solid
+   * @param settled whether its layers have finished separating
+   * @param covered whether it has the inverted beaker on top
+   * @param cold whether it has been in the ice bath
+   * @param display what a scale shows, or "" for anything else
+   * @param ph the acidity of what is inside
+   * @param substance the formula a bottle holds, e.g. "HCl", or "" for anything else
+   * @param drops drops of each reagent inside, by formula, e.g. HCl: 20
+   */
+  public ItemData(String id, String type, String label, double x, double y,
+      List<String> layerPhases, List<Double> layerVolumes, boolean hasSolid, boolean settled,
+      boolean covered, boolean cold, String display, double ph, String substance,
+      Map<String, Integer> drops) {
     this.id = id;
     this.type = type;
     this.label = label;
@@ -79,6 +112,8 @@ public final class ItemData {
     this.cold = cold;
     this.display = display;
     this.ph = ph;
+    this.substance = substance;
+    this.drops = Map.copyOf(drops);
   }
 
   public String getId() {
@@ -131,5 +166,23 @@ public final class ItemData {
 
   public double getPh() {
     return ph;
+  }
+
+  public String getSubstance() {
+    return substance;
+  }
+
+  public Map<String, Integer> getDrops() {
+    return drops;
+  }
+
+  /**
+   * How many drops of a reagent are already in this item.
+   *
+   * @param formula the reagent's formula, e.g. "HCl"
+   * @return the drops, or 0 if none
+   */
+  public int dropsOf(String formula) {
+    return drops.getOrDefault(formula, 0);
   }
 }

@@ -10,12 +10,17 @@ import entity.Range;
 import entity.RecoveryCalculator;
 import entity.Scale;
 import entity.StepStatus;
+import entity.StockBottle;
+import entity.Substance;
+import entity.Substances;
 import entity.TemplateItem;
 import entity.UnknownSample;
 import entity.Vessel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Turns the lab into the data every lab view update carries.
@@ -40,6 +45,8 @@ public final class LabStateMapper {
     boolean cold = false;
     String display = "";
     double ph = 7;
+    String substance = "";
+    Map<String, Integer> drops = new HashMap<>();
     if (item instanceof Vessel) {
       Vessel vessel = (Vessel) item;
       for (Layer layer : vessel.getMixture().getLayers()) {
@@ -53,12 +60,21 @@ public final class LabStateMapper {
       covered = vessel.isCovered();
       cold = vessel.isCold();
       ph = vessel.getMixture().getPh();
+      // the drop counter starts from these, so 15 drops then 8 more reads 23, not 8
+      for (Substance reagent : List.of(Substances.NAOH, Substances.HCL)) {
+        long count = Math.round(vessel.getMixture().amountOf(reagent) / StockBottle.DROP_ML);
+        if (count > 0) {
+          drops.put(reagent.getFormula(), (int) count);
+        }
+      }
     } else if (item instanceof Scale) {
       display = ((Scale) item).display(lab.getBench());
+    } else if (item instanceof StockBottle) {
+      substance = ((StockBottle) item).getSubstance().getFormula();    // e.g. "HCl"
     }
     return new ItemData(item.getId(), item.getType().name(), label,
         item.getPosition().getX(), item.getPosition().getY(), phases, volumes, hasSolid,
-        settled, covered, cold, display, ph);
+        settled, covered, cold, display, ph, substance, drops);
   }
 
   /**
