@@ -153,7 +153,8 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "A5 Dissolve in the solvents",
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.",
         "Use a pipette to move about 4 mL of ether and 2 mL of water from the cylinders into "
-            + "the conical tube, then mix it 15 times with a new pipette.",
+            + "the conical tube, then mix it 15 times with a new pipette. Keep this mixing "
+            + "pipette: you'll use it to mix and move the layers until A9.",
         List.of("pipette"), false,
         List.of(new AddSolventStep(ItemType.CONICAL_TUBE, Substances.ETHER, new Range(3.5, 4.5)),
             new AddSolventStep(ItemType.CONICAL_TUBE, Substances.WATER, new Range(1.5, 2.5)),
@@ -167,7 +168,7 @@ public final class Lab3Definition {
     // A7: 30 pumps with the same pipette, after the NaOH, so all the solid dissolves
     steps.add(new MultiPartStep(steps.size(), "A7 Mix",
         "Mix about 30 times with the same pipette until all the solid dissolves.",
-        "Mix the conical tube 30 times with the same pipette.",
+        "Mix the conical tube 30 times with the pipette you mixed with in A5.",
         List.of(), false,
         List.of(new MixStep(ItemType.CONICAL_TUBE, Mixture.FULL_MIX))));
     // A8: the layers settle (1 minute), then at least 80% of the water goes into the test tube,
@@ -184,9 +185,9 @@ public final class Lab3Definition {
     // water layer combined with the first one in the test tube
     steps.add(new MultiPartStep(steps.size(), "A9 Second wash",
         "Add about 2 mL water, mix, let it settle, and combine the aqueous layers.",
-        "Add about 2 mL of water to the conical tube, mix it 30 times, wait for the layers to "
-            + "separate, then move the bottom (water) layer into the test tube. Too much? Undo "
-            + "and add about 2 mL.",
+        "Add about 2 mL of water from your water cylinder to the conical tube, mix it 30 times "
+            + "with your mixing pipette, wait for the layers to separate, then move the bottom "
+            + "(water) layer into the test tube. Too much? Undo and add about 2 mL.",
         List.of("pipette"), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 Lab3Definition::secondWashAdded, Lab3Definition::isBenchAction),
