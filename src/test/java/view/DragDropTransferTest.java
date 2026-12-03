@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import adapter.controller.MoveItemController;
@@ -45,6 +46,8 @@ class DragDropTransferTest {
   private int takeBacks;          // how many times the fake presses Take one back
   private int dropsTakenBack;
   private int undos;
+  private boolean clockPaused;
+  private boolean pausedWhileCounting;
 
   private final TransferPrompts prompts = new TransferPrompts() {
     @Override
@@ -62,6 +65,7 @@ class DragDropTransferTest {
     public void drops(String title, String what, int goal, BooleanSupplier addDrop,
         BooleanSupplier removeDrop) {
       dropsAsked++;
+      pausedWhileCounting = clockPaused;
       for (int i = 0; i < 3; i++) {
         if (addDrop.getAsBoolean()) {
           dropClicks++;
@@ -177,6 +181,16 @@ class DragDropTransferTest {
 
     assertEquals(1, undos);
     assertEquals(1, dropsTakenBack);
+  }
+
+  @Test
+  void theWaitBarIsHeldStillOnlyWhileTheDropCounterIsOpen() {
+    manager.pauseClockWhileDropping(() -> clockPaused = true, () -> clockPaused = false);
+
+    manager.itemMoved("naoh-1", 200, 200);
+
+    assertTrue(pausedWhileCounting);
+    assertFalse(clockPaused);
   }
 
   @Test

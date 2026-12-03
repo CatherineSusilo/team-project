@@ -50,4 +50,25 @@ class TimerBarTest {
     assertTrue(done.isEmpty());
     assertFalse(bar.isVisible());
   }
+
+  @Test
+  void aPausedClockStopsTickingAndResumesWhereItWas() {
+    bar.start(10);
+    bar.pause();
+    assertFalse(bar.isTicking());
+    assertTrue(bar.isRunning());                   // still waiting, just held still
+
+    bar.resume();
+
+    assertTrue(bar.isTicking());
+    bar.stop();
+  }
+
+  @Test
+  void resumingWhenNothingIsWaitingDoesNotStartTheClock() {
+    bar.pause();
+    bar.resume();
+
+    assertFalse(bar.isTicking());
+  }
 }

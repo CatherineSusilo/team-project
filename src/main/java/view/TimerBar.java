@@ -78,6 +78,25 @@ final class TimerBar extends JPanel {
   }
 
   /**
+   * Holds the clock still, e.g. while the drop counter is open: a wait finishing then would
+   * save its own Undo point, and the counter's take-one-back would undo the wait, not a drop.
+   */
+  void pause() {
+    ticker.stop();
+  }
+
+  /** Lets a paused clock carry on from where it was. */
+  void resume() {
+    if (running) {
+      ticker.start();
+    }
+  }
+
+  boolean isTicking() {
+    return ticker.isRunning();
+  }
+
+  /**
    * Moves the clock on.
    *
    * @param seconds real seconds that went by

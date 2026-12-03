@@ -10,6 +10,7 @@ import java.awt.Component;
 import java.awt.Point;
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
 
@@ -31,6 +32,8 @@ class DragDropManager {
   private UseItemController use;
   private GuessUnknownController guess;
   private Runnable undo = () -> { };
+  private Runnable pauseClock = () -> { };
+  private Runnable resumeClock = () -> { };
 
   /**
    * Creates the manager.
@@ -78,6 +81,18 @@ class DragDropManager {
    */
   void enableUndo(Runnable action) {
     this.undo = action;
+  }
+
+  /**
+   * Says how to hold the wait bar still while the drop counter is open, so nothing but drops
+   * gets an Undo point there and take-one-back always takes back a drop.
+   *
+   * @param pause stops the wait bar's clock
+   * @param resume starts it again
+   */
+  void pauseClockWhileDropping(Runnable pause, Runnable resume) {
+    this.pauseClock = pause;
+    this.resumeClock = resume;
   }
 
   /**
@@ -265,8 +280,8 @@ class DragDropManager {
 
   private void countDrops(ItemState source, ItemState target) {
     int goal = TransferRouter.dropGoal(instruction.get());
-    prompts.drops(title.get(), source.getLabel(), goal,
-        () -> send(source.getId(), target.getId(), 1, "DROPS"), this::undoLast);
+    openDropCounter(source.getLabel(), goal,
+        () -> send(source.getId(), target.getId(), 1, "DROPS"));
   }
 
   private void usePipette(ItemState pipette, ItemState target) {
@@ -283,8 +298,7 @@ class DragDropManager {
             + "tube, Dispense), then drag the test tube onto the funnel.");
         return;
       }
-      prompts.drops(title.get(), "liquid", goal,
-          () -> send(pipette.getId(), target.getId(), 1, "DROPS"), this::undoLast);
+      openDropCounter("liquid", goal, () -> send(pipette.getId(), target.getId(), 1, "DROPS"));
       return;
     }
     boolean canDispense = holds > 0;
@@ -319,6 +333,16 @@ class DragDropManager {
     Object before = stateToken.get();
     transfer.execute(sourceId, targetId, amount, unit);
     return stateToken.get() != before;
+  }
+
+  // The drop counter, with the wait bar held still while it's open.
+  private void openDropCounter(String what, int goal, BooleanSupplier addDrop) {
+    pauseClock.run();
+    try {
+      prompts.drops(title.get(), what, goal, addDrop, this::undoLast);
+    } finally {
+      resumeClock.run();
+    }
   }
 
   // The drop counter's take-one-back: Undo, and whether it changed anything.

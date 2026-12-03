@@ -80,6 +80,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
     this.manager = new DragDropManager(spawnItem, moveItem);
     this.bench = new BenchPanel(manager);
     manager.attach(bench);
+    manager.pauseClockWhileDropping(timer::pause, timer::resume);
     this.tray = new EquipmentPanel(manager);
     this.nav = new NavBar(() -> {
       leaveCheckpoint();
