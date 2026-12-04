@@ -154,10 +154,14 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
         return;
       }
       dataAccess.pushSnapshot();
-      target.pour(source.drawFromBottom(ml));
+      Mixture drawn = source.drawFromBottom(ml);
+      // what actually moved: asking for 1.5 mL from 0.3 mL moves 0.3 (read before pouring,
+      // which empties it)
+      double moved = drawn.totalVolume();
+      target.pour(drawn);
       markPipettesUsed(lab, in);
-      finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), ml,
-          null, ""));
+      finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(),
+          moved, null, ""));
       return;
     }
 

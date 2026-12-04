@@ -19,6 +19,7 @@ import entity.ClampStand;
 import entity.FiltrationFlask;
 import entity.ItemType;
 import entity.Lab;
+import entity.PasteurPipette;
 import entity.StockBottle;
 import entity.Substances;
 import entity.UnknownSample;
@@ -50,10 +51,19 @@ class DragDropTransferTest {
   private int counterOpenedAt;
   private String dropping;
   private boolean pausedWhileCounting;
+  private double drawAvailable = -1;            // what the draw prompt was told the source has
+  private double drawInitial = -1;
 
   private final TransferPrompts prompts = new TransferPrompts() {
     @Override
     public OptionalDouble amount(String title, String unit, double initial, double max) {
+      return OptionalDouble.of(initial);
+    }
+
+    @Override
+    public OptionalDouble draw(String title, double initial, double holds, double available) {
+      drawAvailable = available;
+      drawInitial = initial;
       return OptionalDouble.of(initial);
     }
 
@@ -208,6 +218,24 @@ class DragDropTransferTest {
 
     assertEquals(15, counterOpenedAt);                             // 8 more will read 23
     assertEquals("NaOH", dropping);                                // the bottle has no label
+  }
+
+  @Test
+  void drawingFromACylinderIsToldHowMuchItHolds() {
+    Vessel cylinder = new Vessel("cyl-1", ItemType.GRADUATED_CYLINDER, new Vec2(400, 400), 10,
+        0);
+    cylinder.getMixture().add(Substances.WATER, 0.3);
+    lab.getBench().addItem(cylinder, new Vec2(400, 400));
+    lab.getBench().addItem(new PasteurPipette("pip-1", new Vec2(600, 400)),
+        new Vec2(600, 400));
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+
+    manager.itemMoved("cyl-1", 600, 400);           // the cylinder dropped on the pipette
+
+    assertEquals(0.3, drawAvailable, 1e-9);         // so typing 1.5 can be turned down
+    assertEquals(0.3, drawInitial, 1e-9);           // and it starts at no more than that
+    assertEquals(0, cylinder.getMixture().totalVolume(), 1e-9);   // all 0.3 mL drawn up
   }
 
   @Test

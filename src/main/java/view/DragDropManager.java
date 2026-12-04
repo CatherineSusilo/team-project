@@ -250,16 +250,26 @@ class DragDropManager {
             TransferRouter.volumeOf(source), TransferRouter.volumeOf(source));
         return true;
       case DRAW:
-        double room = TransferRouter.PIPETTE_ML - TransferRouter.volumeOf(target);
-        askMl("Draw up from " + source.getLabel(), source, target,
-            TransferRouter.drawStart(instruction.get(),
-                Math.min(room, TransferRouter.volumeOf(source))), room);
+        draw(source, target);
         return true;
       case PIPETTE:
         usePipette(source, target);
         return true;
       default:
         return false;
+    }
+  }
+
+  // A container dropped on a pipette: the amount can't be more than the pipette has room for
+  // or more than the container holds (0.3 mL in a cylinder can't become a 1.5 mL draw).
+  private void draw(ItemState source, ItemState pipette) {
+    double holds = TransferRouter.volumeOf(pipette);
+    double available = TransferRouter.volumeOf(source);
+    double most = Math.min(TransferRouter.PIPETTE_ML - holds, available);
+    OptionalDouble ml = prompts.draw("Draw up from " + source.getLabel(),
+        TransferRouter.drawStart(instruction.get(), most), holds, available);
+    if (ml.isPresent() && ml.getAsDouble() > 0) {
+      send(source.getId(), pipette.getId(), ml.getAsDouble(), "ML");
     }
   }
 

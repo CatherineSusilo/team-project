@@ -48,16 +48,34 @@ final class SwingTransferPrompts implements TransferPrompts {
   public OptionalDouble amount(String title, String unit, double initial, double max) {
     boolean grams = "g".equals(unit);
     JSpinner spinner = spinner(initial, max, grams ? GRAM_STEP : ML_STEP, grams);
+    if (!askAmount(title, spinner, unit)) {
+      return OptionalDouble.empty();
+    }
+    return checked(spinner, overTheMost(typedValue(spinner), max, unit));
+  }
+
+  @Override
+  public OptionalDouble draw(String title, double initial, double holds, double available) {
+    double most = Math.max(0, Math.min(available, TransferRouter.PIPETTE_ML - holds));
+    JSpinner spinner = spinner(initial, most, ML_STEP, false);
+    if (!askAmount(title, spinner, "mL")) {
+      return OptionalDouble.empty();
+    }
+    return checked(spinner, pipetteTooMuch(Mode.DRAW, typedValue(spinner), holds, available));
+  }
+
+  // Shows the spinner and its unit; true if the student pressed OK.
+  private boolean askAmount(String title, JSpinner spinner, String unit) {
     JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     panel.add(new JLabel("Amount:"));
     panel.add(spinner);
     panel.add(new JLabel(unit));
-    int answer = JOptionPane.showConfirmDialog(owner.get(), panel, title,
-        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-    if (answer != JOptionPane.OK_OPTION) {
-      return OptionalDouble.empty();
-    }
-    String tooMuch = overTheMost(typedValue(spinner), max, unit);
+    return JOptionPane.showConfirmDialog(owner.get(), panel, title,
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION;
+  }
+
+  // The amount to use, or nothing (after saying why) when it's too much.
+  private OptionalDouble checked(JSpinner spinner, String tooMuch) {
     if (tooMuch != null) {
       tooMuch(tooMuch);                    // nothing happens, so the student can try again
       return OptionalDouble.empty();

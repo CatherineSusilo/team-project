@@ -58,6 +58,19 @@ interface TransferPrompts {
   OptionalDouble amount(String title, String unit, double initial, double max);
 
   /**
+   * Asks how much to draw up into a pipette from a container. Asking for more than the
+   * pipette has room for, or more than the container holds, tells the student so and draws
+   * nothing.
+   *
+   * @param title the prompt's title, e.g. "Draw up from water"
+   * @param initial the pre-filled amount, in mL
+   * @param holds how much the pipette holds now, in mL
+   * @param available how much the container holds, in mL
+   * @return the amount, or empty if the student cancelled or asked for too much
+   */
+  OptionalDouble draw(String title, double initial, double holds, double available);
+
+  /**
    * Asks what the pipette should do.
    *
    * @param title the prompt's title
