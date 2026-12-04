@@ -39,22 +39,24 @@ class BenchPaintTest {
   }
 
   @Test
-  void aNewStirMakesTheTubeWobble() {
+  void aStirMakesTheTubeWobble() {
     BenchPanel bench = new BenchPanel(new DragDropManager(null, null));
     bench.showItems(List.of(tube(2)));
-    assertFalse(bench.isWobbling("test_tube-1"), "seen for the first time, so no wobble");
 
-    bench.showItems(List.of(tube(3)));
+    bench.wobble("test_tube-1");                                      // the student's stir
 
     assertTrue(bench.isWobbling("test_tube-1"));
   }
 
   @Test
-  void undoingAStirDoesNotWobble() {
+  void aHigherCountFromANewLabOrUndoDoesNotWobble() {
+    // only the student's own stir shakes the tube, never a state that happens to have more
+    // stirs (a new lab whose test_tube-1 was stirred more, a redo, an Undo)
     BenchPanel bench = new BenchPanel(new DragDropManager(null, null));
-    bench.showItems(List.of(tube(3)));
+    bench.showItems(List.of(tube(2)));
 
-    bench.showItems(List.of(tube(2)));                                // Undo took one back
+    bench.showItems(List.of(tube(5)));
+    bench.showItems(List.of(tube(3)));
 
     assertFalse(bench.isWobbling("test_tube-1"));
   }
@@ -64,8 +66,8 @@ class BenchPaintTest {
     BenchPanel bench = new BenchPanel(new DragDropManager(null, null));
     bench.setSize(560, 480);
     bench.showStirGoal(5);
-    bench.showItems(List.of(tube(0)));
-    bench.showItems(List.of(tube(5)));                                // wobbling, and green
+    bench.showItems(List.of(tube(5)));                                // green
+    bench.wobble("test_tube-1");                                      // and shaking
     bench.paint(new BufferedImage(560, 480, BufferedImage.TYPE_INT_ARGB).createGraphics());
   }
 }

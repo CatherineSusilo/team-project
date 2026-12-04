@@ -12,9 +12,7 @@ import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -42,7 +40,6 @@ class BenchPanel extends JPanel {
   private String ghostTemplate;
   private Point ghostCentre;
   private int stirGoal;
-  private Map<String, Integer> stirsSeen = new HashMap<>();
   private String wobblingId;
   private int wobbleFramesLeft;
   private final Timer wobble = new Timer(WOBBLE_MS, event -> nextWobbleFrame());
@@ -100,15 +97,6 @@ class BenchPanel extends JPanel {
    * @param newItems the items, back to front
    */
   void showItems(List<ItemState> newItems) {
-    // a tube stirred since the last time wobbles, so the student sees the stir go in
-    Map<String, Integer> stirs = new HashMap<>();
-    for (ItemState item : newItems) {
-      if (item.getStirs() > stirsSeen.getOrDefault(item.getId(), item.getStirs())) {
-        startWobble(item.getId());
-      }
-      stirs.put(item.getId(), item.getStirs());
-    }
-    this.stirsSeen = stirs;
     this.items = List.copyOf(newItems);
     repaint();
   }
@@ -141,7 +129,13 @@ class BenchPanel extends JPanel {
     return id.equals(wobblingId);
   }
 
-  private void startWobble(String id) {
+  /**
+   * Makes an item shake for a moment, so the student sees their stir go in. Called for the
+   * student's own stir, not worked out from the state: a new lab or an Undo never shakes.
+   *
+   * @param id the item that was stirred
+   */
+  void wobble(String id) {
     wobblingId = id;
     wobbleFramesLeft = WOBBLE_FRAMES;
     wobble.start();
@@ -298,12 +292,13 @@ class BenchPanel extends JPanel {
     for (ItemState item : items) {
       boolean moving = item.getId().equals(draggedId) && dragCentre != null;
       int x = moving ? dragCentre.x : (int) item.getX();
-      if (isWobbling(item.getId())) {
-        x += (int) Math.round(3 * Math.sin(wobbleFramesLeft * 1.6));   // a few px side to side
-      }
       int y = moving ? dragCentre.y : (int) item.getY();
+      // only the tube itself shakes a few px side to side; its layer bar and text stay put, and
+      // a tube that's being dragged follows the cursor without shaking
+      int shake = isWobbling(item.getId()) && !moving
+          ? (int) Math.round(3 * Math.sin(wobbleFramesLeft * 1.6)) : 0;
       drawThing(g, templateOf(item), item.getLabel(), x, y, 1f,
-          SpriteCatalog.spriteFor(item));
+          SpriteCatalog.spriteFor(item), shake);
       drawLayers(g, item, x, y);
       drawContents(g, item, x, y);
     }
@@ -408,10 +403,16 @@ class BenchPanel extends JPanel {
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
       float alpha, Image current) {
+    drawThing(g, templateId, label, cx, cy, alpha, current, 0);
+  }
+
+  // shake moves only the sprite sideways (a stir's wobble); the caption stays where it is
+  private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
+      float alpha, Image current, int shake) {
     g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
         alpha));
     Dimension size = sizeOf(templateId);
-    int left = cx - size.width / 2;
+    int left = cx - size.width / 2 + shake;
     int top = cy - size.height / 2;
     Image sprite = current != null ? current : SpriteCatalog.spriteOf(templateId);
     if (sprite != null) {
