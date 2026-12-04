@@ -49,6 +49,11 @@ public class MultiPartStep extends LabStep {
     return parts.stream().mapToDouble(part -> part.waitMinutes(lab)).max().orElse(0);
   }
 
+  @Override
+  public int stirGoal() {
+    return parts.stream().mapToInt(LabStep::stirGoal).max().orElse(0);
+  }
+
   public List<LabStep> getParts() {
     return parts;
   }

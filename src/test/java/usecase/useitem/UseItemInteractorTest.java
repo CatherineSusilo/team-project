@@ -22,6 +22,7 @@ import entity.Mixture;
 import entity.Operation;
 import entity.Peak;
 import entity.Scale;
+import entity.StirStep;
 import entity.Substances;
 import entity.UnknownSample;
 import entity.VacuumTap;
@@ -415,6 +416,25 @@ class UseItemInteractorTest {
     acidifiedTestTube();
     interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
     assertTrue(shown("testTube").hasSolid());              // the drug comes out of the water
+  }
+
+  @Test
+  void stirringBeforeTheHclIsNotCounted() {
+    // basic water with the drug dissolved: the stir goes through but nothing comes out, so it
+    // doesn't count towards B1's 5 (a green "5 / 5" before the HCl would be wrong)
+    Vessel testTube = bench.getVessel("testTube");
+    testTube.getMixture().add(Substances.WATER, 3);
+    testTube.getMixture().add(Substances.ASPIRIN, 0.150);
+    new AcidBaseRule().apply(testTube.getMixture(), Substances.NAOH, 0.5);   // basic (A6)
+    testTube.getMixture().add(Substances.NAOH, 0.5);
+    testTube.getMixture().mix(Mixture.FULL_MIX);
+    assertFalse(StirStep.bringsDrugOut(testTube), "the drug is dissolved before the HCl");
+
+    interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
+
+    assertNull(error);
+    assertEquals(0, testTube.getStirCount());
+    assertEquals(1, bench.snapshots);                     // it still stirred, and can be undone
   }
 
   @Test

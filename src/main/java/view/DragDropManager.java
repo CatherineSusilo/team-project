@@ -146,6 +146,10 @@ class DragDropManager {
     if (use == null) {
       return;
     }
+    if ("STIR".equals(action.getOperation())) {
+      stir(itemId);
+      return;
+    }
     String text = "";
     if (action.asksText()) {
       String typed = prompts.text("Label", "What do you write on the label?");
@@ -233,7 +237,7 @@ class DragDropManager {
     ItemState source = bench.stateOf(sourceId);
     ItemState target = bench.stateOf(targetId);
     if (use != null && ItemActions.isStirRod(source) && "TEST_TUBE".equals(target.getType())) {
-      use.execute(targetId, "STIR", "");
+      stir(targetId);
       return true;
     }
     if (use != null && "MELTING_POINT_APP".equals(target.getType())
@@ -357,6 +361,16 @@ class DragDropManager {
       default:
         send(pipette.getId(), target.getId(), choice.getAmount(), "MIXES");
         break;
+    }
+  }
+
+  // Stirs a tube once (B1), from the menu or the stir rod. A stir that went through makes the
+  // tube wobble, so the student sees it; a refused one ("There's nothing to stir yet.") doesn't.
+  private void stir(String tubeId) {
+    Object before = stateToken.get();
+    use.execute(tubeId, "STIR", "");
+    if (stateToken.get() != before) {
+      bench.wobble(tubeId);
     }
   }
 

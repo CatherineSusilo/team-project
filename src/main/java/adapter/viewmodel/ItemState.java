@@ -24,6 +24,7 @@ public final class ItemState {
   private final double ph;
   private final String substance;
   private final Map<String, Integer> drops;
+  private final int stirs;
 
   /**
    * Creates the state.
@@ -50,6 +51,7 @@ public final class ItemState {
     this.ph = 7;
     this.substance = "";
     this.drops = Map.of();
+    this.stirs = 0;
   }
 
   /**
@@ -73,7 +75,7 @@ public final class ItemState {
       List<String> layerPhases, List<Double> layerVolumes, boolean hasSolid, boolean settled,
       boolean covered, boolean cold, String display, double ph) {
     this(id, type, label, x, y, layerPhases, layerVolumes, hasSolid, settled, covered, cold,
-        display, ph, "", Map.of());
+        display, ph, "", Map.of(), 0);
   }
 
   /**
@@ -95,11 +97,12 @@ public final class ItemState {
    * @param ph the acidity of what is inside
    * @param substance the formula a bottle holds, e.g. "HCl", or "" for anything else
    * @param drops drops of each reagent inside, by formula, e.g. HCl: 20
+   * @param stirs how many times it has been stirred with the stir rod (B1)
    */
   public ItemState(String id, String type, String label, double x, double y,
       List<String> layerPhases, List<Double> layerVolumes, boolean hasSolid, boolean settled,
       boolean covered, boolean cold, String display, double ph, String substance,
-      Map<String, Integer> drops) {
+      Map<String, Integer> drops, int stirs) {
     this.id = id;
     this.type = type;
     this.label = label;
@@ -115,6 +118,7 @@ public final class ItemState {
     this.ph = ph;
     this.substance = substance;
     this.drops = Map.copyOf(drops);
+    this.stirs = stirs;
   }
 
   public String getId() {
@@ -171,6 +175,10 @@ public final class ItemState {
 
   public String getSubstance() {
     return substance;
+  }
+
+  public int getStirs() {
+    return stirs;
   }
 
   /**
