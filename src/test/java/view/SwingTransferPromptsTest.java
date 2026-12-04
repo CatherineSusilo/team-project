@@ -3,6 +3,8 @@ package view;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import javax.swing.JFormattedTextField;
+import javax.swing.JSpinner;
 import org.junit.jupiter.api.Test;
 import view.TransferPrompts.Mode;
 
@@ -55,6 +57,18 @@ class SwingTransferPromptsTest {
     assertNull(SwingTransferPrompts.pipetteTooMuch(Mode.DRAW, 0.24, 0, 0.237));
     assertNull(SwingTransferPrompts.overTheMost(0.24, 0.237, "mL"));
     assertNull(SwingTransferPrompts.overTheMost(0.2004, 0.2, "g"));
+  }
+
+  @Test
+  void textOverTheMostSurvivesClickingOk() {
+    // Clicking OK takes focus off the field, and Swing's default then puts the old value back
+    // over a "5" typed into a 2.0 mL spinner. Focus can't move in a headless test, so this
+    // checks the field keeps its text instead, and that the typed text is what's read.
+    JSpinner spinner = SwingTransferPrompts.spinner(1, 2, 0.5, false);
+    JFormattedTextField field = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+    assertEquals(JFormattedTextField.PERSIST, field.getFocusLostBehavior());
+    field.setText("5");
+    assertEquals(5, SwingTransferPrompts.typedValue(spinner), 1e-9);
   }
 
   @Test

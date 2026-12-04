@@ -18,6 +18,7 @@ import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -89,7 +90,7 @@ final class SwingTransferPrompts implements TransferPrompts {
         model.setMaximum((double) 200);
         model.setStepSize(PUMP_STEP);
         model.setValue((double) pumps);
-        spinner.setEditor(new JSpinner.NumberEditor(spinner, "0"));
+        useEditor(spinner, "0");
         unit.setText("pumps");
       } else {
         double most = mode == Mode.DISPENSE ? holds
@@ -97,7 +98,7 @@ final class SwingTransferPrompts implements TransferPrompts {
         model.setMaximum(most);
         model.setStepSize(ML_STEP);
         model.setValue(mode == Mode.DRAW ? Math.min(most, drawStart) : most);
-        spinner.setEditor(new JSpinner.NumberEditor(spinner, "0.0#"));
+        useEditor(spinner, "0.0#");
         unit.setText("mL");
       }
     };
@@ -184,7 +185,7 @@ final class SwingTransferPrompts implements TransferPrompts {
 
   // What the student typed, even if it's over the spinner's most (which would otherwise be
   // thrown away). Untouched text is the spinner's own value, not its rounded display.
-  private static double typedValue(JSpinner spinner) {
+  static double typedValue(JSpinner spinner) {
     double value = ((Number) spinner.getValue()).doubleValue();
     if (spinner.getEditor() instanceof JSpinner.NumberEditor) {
       JSpinner.NumberEditor editor = (JSpinner.NumberEditor) spinner.getEditor();
@@ -297,10 +298,19 @@ final class SwingTransferPrompts implements TransferPrompts {
     return Mode.DISPENSE;
   }
 
-  private static JSpinner spinner(double initial, double max, double step, boolean grams) {
+  static JSpinner spinner(double initial, double max, double step, boolean grams) {
     JSpinner spinner = new JSpinner(new SpinnerNumberModel(Math.min(initial, max), 0.0, max,
         step));
-    spinner.setEditor(new JSpinner.NumberEditor(spinner, grams ? "0.000" : "0.0#"));
+    useEditor(spinner, grams ? "0.000" : "0.0#");
     return spinner;
+  }
+
+  // Swing's default, when the field loses focus (as it does when OK is clicked), is to throw
+  // away text over the most and put the old value back, so "5" would quietly become "2.0".
+  // Keeping the text lets typedValue see what was typed and say it's too much.
+  private static void useEditor(JSpinner spinner, String pattern) {
+    JSpinner.NumberEditor editor = new JSpinner.NumberEditor(spinner, pattern);
+    editor.getTextField().setFocusLostBehavior(JFormattedTextField.PERSIST);
+    spinner.setEditor(editor);
   }
 }
