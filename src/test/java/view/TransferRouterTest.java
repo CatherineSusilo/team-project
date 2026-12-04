@@ -3,8 +3,6 @@ package view;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import adapter.viewmodel.ItemState;
-import data.Lab3Definition;
-import entity.LabStep;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -84,25 +82,5 @@ class TransferRouterTest {
   void aDrawStartsFullAnywhereElse() {
     assertEquals(2.0, TransferRouter.drawStart(
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.", 2.0), 1e-9);
-  }
-
-  @Test
-  void theStirGoalComesFromTheStepsText() {
-    assertEquals(5,
-        TransferRouter.stirGoal("Add 20 drops of HCl to the test tube and stir 5 times."));
-    assertEquals(5, TransferRouter.stirGoal("then stir it 5 times with the stir rod."));
-    assertEquals(0, TransferRouter.stirGoal("Mix about 30 times with the same pipette."));
-    assertEquals(5, TransferRouter.stirGoal("Stir 5 times."));              // starts a sentence
-    assertEquals(0, TransferRouter.stirGoal("Use the stir rod, then mix 30 times."));
-  }
-
-  @Test
-  void theBenchCountsToTheStirsB1Checks() {
-    // B1's text and its check share B1_STIRS, so the bench's "stirred 5 / 5" turns green just
-    // as the step completes
-    LabStep b1 = Lab3Definition.steps().stream()
-        .filter(step -> step.getTitle().startsWith("B1")).findFirst().orElseThrow();
-    assertEquals(Lab3Definition.B1_STIRS, TransferRouter.stirGoal(b1.getInstruction()));
-    assertEquals(Lab3Definition.B1_STIRS, TransferRouter.stirGoal(b1.getHint()));
   }
 }

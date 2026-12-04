@@ -91,6 +91,15 @@ public abstract class LabStep {
     return 0;
   }
 
+  /**
+   * How many stirs the step asks for, so the bench can count up to it (B1: 5).
+   *
+   * @return the stirs to reach, or 0 when the step doesn't stir
+   */
+  public int stirGoal() {
+    return 0;
+  }
+
   public int getId() {
     return id;
   }

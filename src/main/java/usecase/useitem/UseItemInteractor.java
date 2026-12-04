@@ -13,6 +13,7 @@ import entity.Operation;
 import entity.Peak;
 import entity.Range;
 import entity.Scale;
+import entity.StirStep;
 import entity.VacuumTap;
 import entity.Vessel;
 import java.io.UncheckedIOException;
@@ -269,7 +270,8 @@ public class UseItemInteractor implements UseItemInputBoundary {
   }
 
   // STIR (B1): the stir rod dropped on a tube stirs it once. Each stir mixes it fully, so after
-  // the HCl the drug comes out as a solid right away.
+  // the HCl the drug comes out as a solid right away. Only those stirs count towards B1's 5:
+  // stirring before the HCl (or in an earlier step) mixes the tube but isn't counted.
   private void stir(Lab lab, UseItemInputData in) {
     Vessel vessel = vesselOf(lab, in.getItemId());
     if (vessel == null || vessel.getType() != ItemType.TEST_TUBE) {
@@ -281,8 +283,10 @@ public class UseItemInteractor implements UseItemInputBoundary {
       return;
     }
     dataAccess.pushSnapshot();
-    vessel.stir();                                  // B1 counts the stirs
     vessel.getMixture().mix(Mixture.FULL_MIX);     // at pH 1 the drug turns solid
+    if (StirStep.bringsDrugOut(vessel)) {
+      vessel.stir();                                // B1 counts the stirs with the HCl in
+    }
     finish(lab, in);
   }
 

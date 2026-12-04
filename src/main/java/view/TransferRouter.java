@@ -44,10 +44,6 @@ final class TransferRouter {
       "TEST_TUBE");
   private static final Pattern DROPS = Pattern.compile("(\\d+)(?:\\s*-\\s*(\\d+))?\\s+drops");
   private static final Pattern TIMES = Pattern.compile("(\\d+)\\s+times");
-  // "stir 5 times", "Stir it 5 times": the stir count B1 asks for. The number has to follow
-  // "stir" straight away, so "use the stir rod, then mix 30 times" isn't 30 stirs.
-  private static final Pattern STIRS = Pattern.compile("\\bstir(?:\\s+it)?\\s+(\\d+)\\s+times",
-      Pattern.CASE_INSENSITIVE);
   private static final double CYLINDER_DEFAULT_ML = 6.0;
   private static final double TUBE_DEFAULT_ML = 2.0;
   private static final double OTHER_DEFAULT_ML = 1.0;
@@ -160,18 +156,6 @@ final class TransferRouter {
       return 0;
     }
     return Integer.parseInt(matcher.group(2) != null ? matcher.group(2) : matcher.group(1));
-  }
-
-  /**
-   * How many stirs the step's text asks for, e.g. 5 for B1's "stir 5 times", or 0 if it asks
-   * for none ("Mix about 30 times" is pumping, not stirring).
-   *
-   * @param instruction the current step's instruction
-   * @return the stirs to count to
-   */
-  static int stirGoal(String instruction) {
-    Matcher matcher = STIRS.matcher(instruction);
-    return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
   }
 
   /**

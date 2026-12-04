@@ -21,6 +21,7 @@ public final class LabStateData {
   private final List<String> trayTemplates;
   private final List<ItemData> items;
   private final double waitMinutes;     // > 0 while the step is waiting (timer bar shows)
+  private final int stirGoal;           // B1: the stirs the step asks for (5), else 0
   private final String meltingRange;    // e.g. "135-136 °C", "" until B7 measures it
   private final String percentRecovery; // e.g. "75.0%", "" until B6 weighs the product
   private final String recoveryWarning; // shown with the recovery when it's over 100%, or ""
@@ -41,6 +42,7 @@ public final class LabStateData {
    * @param trayTemplates the template ids the tray offers now
    * @param items what is on the bench
    * @param waitMinutes how long the timer bar counts down, or 0 if there is nothing to wait for
+   * @param stirGoal how many stirs the step asks for, e.g. 5 in B1, or 0 if it doesn't stir
    * @param meltingRange the measured melting range, e.g. "135-136 °C", or "" until B7
    * @param percentRecovery how much of the unknown was recovered, e.g. "75.0%", or "" until B6
    * @param recoveryWarning a warning to show with the recovery, e.g. when it's over 100%, or ""
@@ -49,7 +51,7 @@ public final class LabStateData {
   public LabStateData(int stepIndex, int stepCount, List<String> stepTitles, String title,
       String instruction, StepStatus status, String message, boolean nextLocked,
       boolean prevLocked, List<String> trayTemplates, List<ItemData> items,
-      double waitMinutes, String meltingRange, String percentRecovery,
+      double waitMinutes, int stirGoal, String meltingRange, String percentRecovery,
       String recoveryWarning, List<PeakData> peaks) {
     this.stepIndex = stepIndex;
     this.stepCount = stepCount;
@@ -63,6 +65,7 @@ public final class LabStateData {
     this.trayTemplates = List.copyOf(trayTemplates);
     this.items = List.copyOf(items);
     this.waitMinutes = waitMinutes;
+    this.stirGoal = stirGoal;
     this.meltingRange = meltingRange;
     this.percentRecovery = percentRecovery;
     this.recoveryWarning = recoveryWarning;
@@ -115,6 +118,10 @@ public final class LabStateData {
 
   public double getWaitMinutes() {
     return waitMinutes;
+  }
+
+  public int getStirGoal() {
+    return stirGoal;
   }
 
   public String getMeltingRange() {

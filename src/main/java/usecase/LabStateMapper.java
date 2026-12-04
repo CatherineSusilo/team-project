@@ -153,8 +153,9 @@ public final class LabStateMapper {
         step.getTitle(), withBatch(lab, step.getInstruction()), status,
         withBatch(lab, lab.message()), nextLocked,
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
-        meltingRange(lab.getRecord().getMeltingRange()), percentRecovery(lab.getRecord()),
-        recoveryWarning(lab.getRecord()), peaks(lab.getRecord()));
+        step.stirGoal(), meltingRange(lab.getRecord().getMeltingRange()),
+        percentRecovery(lab.getRecord()), recoveryWarning(lab.getRecord()),
+        peaks(lab.getRecord()));
   }
 
   // e.g. A2's "Label the conical tube {batch}" shows the student's own letter. A save with no

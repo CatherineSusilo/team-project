@@ -38,6 +38,7 @@ import entity.RecordField;
 import entity.RinseDrawRule;
 import entity.SeparateLayersStep;
 import entity.StirRodRule;
+import entity.StirStep;
 import entity.Substances;
 import entity.TareRule;
 import entity.TimerStep;
@@ -209,8 +210,7 @@ public final class Lab3Definition {
             + "rod. No solid after stirring? Cooling it in the ice bath (next step) brings it out.",
         List.of("hcl_bottle", "stir_rod"), false,
         List.of(new AddReagentStep(ItemType.TEST_TUBE, Substances.HCL, 20),
-            new CheckStep(steps.size(), "", "", "", List.of(), false,
-                Lab3Definition::stirredEnough, Lab3Definition::isSetupAction))));
+            new StirStep(steps.size(), B1_STIRS, Lab3Definition::isSetupAction))));
     // B2: the test tube cools for 10 minutes, both cylinders go in the ice bath, and the
     // filtration is set up, in any order (the lab manual's time-saving tips)
     steps.add(new MultiPartStep(steps.size(), "B2 Ice bath and filtration setup",
@@ -374,24 +374,6 @@ public final class Lab3Definition {
       }
     }
     return water >= WASHED_WATER_ML;
-  }
-
-  // B1 Helper
-  // the test tube has been stirred B1_STIRS (5) times and the drug has come out as a solid (so
-  // the stirring happened after the HCl).
-  private static boolean stirredEnough(Lab lab) {
-    for (LabItem item : lab.getBench().getItems()) {
-      if (item.getType() == ItemType.TEST_TUBE
-          && ((Vessel) item).getStirCount() >= B1_STIRS) {
-        for (Layer layer : ((Vessel) item).getMixture().getLayers()) {
-          if (layer.getSolids().containsKey(Substances.ASPIRIN)
-              || layer.getSolids().containsKey(Substances.MEFENAMIC_ACID)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
   }
 
   // B2 and B4 Helper

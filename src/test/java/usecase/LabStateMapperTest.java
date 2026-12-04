@@ -8,10 +8,12 @@ import data.Lab3Definition;
 import entity.Action;
 import entity.ActionKind;
 import entity.ApiType;
+import entity.Bench;
 import entity.ItemFactory;
 import entity.ItemTemplates;
 import entity.Lab;
 import entity.LabItem;
+import entity.LabStep;
 import entity.Peak;
 import entity.Range;
 import entity.Scale;
@@ -242,5 +244,16 @@ class LabStateMapperTest {
     tube.stir();
 
     assertEquals(2, find(LabStateMapper.from(lab), "test_tube-1").getStirs());
+  }
+
+  @Test
+  void b1SaysHowManyStirsItAsksFor() {
+    // the goal comes from B1 itself (Lab3Definition.B1_STIRS), not from its wording
+    LabStep b1 = Lab3Definition.steps().stream()
+        .filter(step -> step.getTitle().startsWith("B1")).findFirst().orElseThrow();
+    Lab onB1 = new Lab(List.of(b1), new Bench(), new UnknownSample('A', ApiType.ASPIRIN));
+
+    assertEquals(Lab3Definition.B1_STIRS, LabStateMapper.from(onB1).getStirGoal());
+    assertEquals(0, LabStateMapper.from(lab()).getStirGoal());          // A1 doesn't stir
   }
 }
