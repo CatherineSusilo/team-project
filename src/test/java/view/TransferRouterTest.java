@@ -83,4 +83,12 @@ class TransferRouterTest {
     assertEquals(2.0, TransferRouter.drawStart(
         "Add 4 mL ether and 2 mL water to the conical tube and mix with a pipette.", 2.0), 1e-9);
   }
+
+  @Test
+  void theStirGoalComesFromTheStepsText() {
+    assertEquals(5,
+        TransferRouter.stirGoal("Add 20 drops of HCl to the test tube and stir 5 times."));
+    assertEquals(5, TransferRouter.stirGoal("then stir it 5 times with the stir rod."));
+    assertEquals(0, TransferRouter.stirGoal("Mix about 30 times with the same pipette."));
+  }
 }

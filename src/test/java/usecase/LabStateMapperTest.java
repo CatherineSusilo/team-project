@@ -233,4 +233,14 @@ class LabStateMapperTest {
     assertEquals("Write your batch letter, A or B, in your notebook, then press Next.",
         state.getMessage());
   }
+
+  @Test
+  void aTubeSaysHowManyTimesItWasStirred() {
+    Lab lab = lab();
+    Vessel tube = put(lab, "test_tube");
+    tube.stir();
+    tube.stir();
+
+    assertEquals(2, find(LabStateMapper.from(lab), "test_tube-1").getStirs());
+  }
 }

@@ -74,7 +74,8 @@ public final class LabStateMapper {
     }
     return new ItemData(item.getId(), item.getType().name(), label,
         item.getPosition().getX(), item.getPosition().getY(), phases, volumes, hasSolid,
-        settled, covered, cold, display, ph, substance, drops);
+        settled, covered, cold, display, ph, substance, drops,
+        item instanceof Vessel ? ((Vessel) item).getStirCount() : 0);
   }
 
   /**
