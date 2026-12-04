@@ -396,12 +396,13 @@ class BenchPanel extends JPanel {
     FontMetrics metrics = g.getFontMetrics();
     g.drawString(text, cx - metrics.stringWidth(text) / 2,
         cy + size.height / 2 + metrics.getAscent() * 2 + 4);
-    // one more line for the stirs, green once the step's count is reached
+    // one more line for the stirs, green once the step's count is reached. A full line height
+    // below, so letters that hang down (the "p" in "pH") don't touch it.
     String stirred = stirText(item.getStirs(), stirGoal);
     if (!stirred.isEmpty()) {
       g.setColor(stirGoal > 0 && item.getStirs() >= stirGoal ? Theme.GREEN : new Color(0x555555));
       g.drawString(stirred, cx - metrics.stringWidth(stirred) / 2,
-          cy + size.height / 2 + metrics.getAscent() * 3 + 6);
+          cy + size.height / 2 + metrics.getAscent() * 2 + 4 + metrics.getHeight());
     }
   }
 
