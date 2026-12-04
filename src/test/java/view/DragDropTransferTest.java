@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import adapter.controller.MoveItemController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
+import adapter.controller.UseItemController;
 import adapter.presenter.TransferContentsPresenter;
 import adapter.viewmodel.LabViewModel;
 import data.Lab3Definition;
@@ -17,11 +18,13 @@ import entity.BuchnerFunnel;
 import entity.ChemistryEngine;
 import entity.ClampStand;
 import entity.FiltrationFlask;
+import entity.ItemTemplates;
 import entity.ItemType;
 import entity.Lab;
 import entity.PasteurPipette;
 import entity.StockBottle;
 import entity.Substances;
+import entity.TemplateItem;
 import entity.UnknownSample;
 import entity.Vec2;
 import entity.Vessel;
@@ -148,6 +151,44 @@ class DragDropTransferTest {
     manager.attach(bench);
     manager.enableTransfers(controller, viewModel::getItems, viewModel::getInstruction,
         viewModel::getTitle, prompts);
+  }
+
+  /** A test tube and the stir rod on the bench, with a UseItem that stirs only a tube with
+   * liquid in it, like the real one. */
+  private Vessel stirSetUp(double waterMl) {
+    Vessel tube = new Vessel("test_tube-1", ItemType.TEST_TUBE, new Vec2(400, 300), 15, 8);
+    tube.getMixture().add(Substances.WATER, waterMl);
+    lab.getBench().addItem(tube, new Vec2(400, 300));
+    lab.getBench().addItem(new TemplateItem("stir_rod-1",
+        ItemTemplates.find("stir_rod").orElseThrow(), new Vec2(600, 300)), new Vec2(600, 300));
+    viewModel.setState(usecase.LabStateMapper.from(lab));
+    bench.showItems(viewModel.getItems());
+    manager.enableUse(new UseItemController(in -> {
+      if (tube.getMixture().totalVolume() > 0) {
+        viewModel.setState(usecase.LabStateMapper.from(lab));       // went through
+      } else {
+        viewModel.setMessage("There's nothing to stir yet.");        // refused, nothing changes
+      }
+    }), prompts);
+    return tube;
+  }
+
+  @Test
+  void aStirThatWentThroughMakesTheTubeWobble() {
+    stirSetUp(3);
+
+    manager.itemMoved("stir_rod-1", 400, 300);       // the stir rod dropped on the tube
+
+    assertTrue(bench.isWobbling("test_tube-1"));
+  }
+
+  @Test
+  void aRefusedStirDoesNotWobble() {
+    stirSetUp(0);
+
+    manager.itemMoved("stir_rod-1", 400, 300);
+
+    assertFalse(bench.isWobbling("test_tube-1"));
   }
 
   @Test

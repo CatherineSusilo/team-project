@@ -38,6 +38,7 @@ import entity.RecordField;
 import entity.RinseDrawRule;
 import entity.SeparateLayersStep;
 import entity.StirRodRule;
+import entity.StirStep;
 import entity.Substances;
 import entity.TareRule;
 import entity.TimerStep;
@@ -73,6 +74,9 @@ public final class Lab3Definition {
   // A9: the water in both tubes once the second wash is in. A5 gives at most 2.5 mL (the NaOH
   // drops add no volume), so 3 mL or more means at least 0.5 mL of wash water was added.
   private static final double WASHED_WATER_ML = 3;
+
+  /** B1: how many times the test tube is stirred. The step's text and its check both use it. */
+  public static final int B1_STIRS = 5;
 
   private Lab3Definition() {
   }
@@ -201,13 +205,12 @@ public final class Lab3Definition {
             new SeparateLayersStep(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE, 0.8))));
     // B1: 20 drops of HCl in the test tube, then stirred 5 times so the drug comes out as a solid
     steps.add(new MultiPartStep(steps.size(), "B1 Acidify",
-        "Add 20 drops of HCl to the test tube and stir 5 times.",
-        "Add 20 drops of HCl to the test tube, then stir it 5 times with the stir rod. No solid "
-            + "after stirring? Cooling it in the ice bath (next step) brings it out.",
+        "Add 20 drops of HCl to the test tube and stir " + B1_STIRS + " times.",
+        "Add 20 drops of HCl to the test tube, then stir it " + B1_STIRS + " times with the stir "
+            + "rod. No solid after stirring? Cooling it in the ice bath (next step) brings it out.",
         List.of("hcl_bottle", "stir_rod"), false,
         List.of(new AddReagentStep(ItemType.TEST_TUBE, Substances.HCL, 20),
-            new CheckStep(steps.size(), "", "", "", List.of(), false,
-                Lab3Definition::stirredFiveTimes, Lab3Definition::isSetupAction))));
+            new StirStep(steps.size(), B1_STIRS, Lab3Definition::isSetupAction))));
     // B2: the test tube cools for 10 minutes, both cylinders go in the ice bath, and the
     // filtration is set up, in any order (the lab manual's time-saving tips)
     steps.add(new MultiPartStep(steps.size(), "B2 Ice bath and filtration setup",
@@ -371,23 +374,6 @@ public final class Lab3Definition {
       }
     }
     return water >= WASHED_WATER_ML;
-  }
-
-  // B1 Helper
-  // the test tube has been stirred 5 times and the drug has come out as a solid (so the
-  // stirring happened after the HCl).
-  private static boolean stirredFiveTimes(Lab lab) {
-    for (LabItem item : lab.getBench().getItems()) {
-      if (item.getType() == ItemType.TEST_TUBE && ((Vessel) item).getStirCount() >= 5) {
-        for (Layer layer : ((Vessel) item).getMixture().getLayers()) {
-          if (layer.getSolids().containsKey(Substances.ASPIRIN)
-              || layer.getSolids().containsKey(Substances.MEFENAMIC_ACID)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
   }
 
   // B2 and B4 Helper

@@ -241,6 +241,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
     instruction.showStep(viewModel.getStepIndex(), viewModel.getStepTitles(),
         viewModel.getInstruction(), viewModel.getMessage(), viewModel.getStatus(),
         viewModel.getPercentRecovery());
+    bench.showStirGoal(viewModel.getStirGoal());
     bench.showItems(viewModel.getItems());
     bench.showMeltingRange(viewModel.getMeltingRange());
     tray.showTray(viewModel.getTrayTemplates());

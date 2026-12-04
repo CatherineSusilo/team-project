@@ -14,6 +14,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
 /**
  * The fume-hood bench. Draws every item at its place and lets the student drag them around.
@@ -26,6 +27,9 @@ class BenchPanel extends JPanel {
   private static final int HEADER_HEIGHT = 34;
   private static final int MAX_SIZE = 110;
   private static final int BOX_SIZE = 70;
+  /** A stir makes the tube wobble for this many frames of {@link #WOBBLE_MS} each. */
+  private static final int WOBBLE_FRAMES = 10;
+  private static final int WOBBLE_MS = 35;
 
   private final DragDropManager manager;
   private List<ItemState> items = List.of();
@@ -35,6 +39,10 @@ class BenchPanel extends JPanel {
   private Point grabOffset = new Point();
   private String ghostTemplate;
   private Point ghostCentre;
+  private int stirGoal;
+  private String wobblingId;
+  private int wobbleFramesLeft;
+  private final Timer wobble = new Timer(WOBBLE_MS, event -> nextWobbleFrame());
 
   /**
    * Builds the bench.
@@ -90,6 +98,55 @@ class BenchPanel extends JPanel {
    */
   void showItems(List<ItemState> newItems) {
     this.items = List.copyOf(newItems);
+    repaint();
+  }
+
+  /**
+   * Says how many stirs the current step asks for, shown as "stirred 3 / 5" under the tube.
+   *
+   * @param goal the stirs the step asks for, e.g. 5 in B1, or 0 if it doesn't say
+   */
+  void showStirGoal(int goal) {
+    this.stirGoal = goal;
+    repaint();
+  }
+
+  /**
+   * What the bench says under a stirred tube.
+   *
+   * @param stirs how many times it has been stirred
+   * @param goal how many the step asks for, or 0
+   * @return e.g. "stirred 3 / 5", or "" if it hasn't been stirred
+   */
+  static String stirText(int stirs, int goal) {
+    if (stirs <= 0) {
+      return "";
+    }
+    return goal > 0 ? "stirred " + stirs + " / " + goal : "stirred " + stirs;
+  }
+
+  boolean isWobbling(String id) {
+    return id.equals(wobblingId);
+  }
+
+  /**
+   * Makes an item shake for a moment, so the student sees their stir go in. Called for the
+   * student's own stir, not worked out from the state: a new lab or an Undo never shakes.
+   *
+   * @param id the item that was stirred
+   */
+  void wobble(String id) {
+    wobblingId = id;
+    wobbleFramesLeft = WOBBLE_FRAMES;
+    wobble.start();
+  }
+
+  private void nextWobbleFrame() {
+    wobbleFramesLeft--;
+    if (wobbleFramesLeft <= 0) {
+      wobble.stop();
+      wobblingId = null;
+    }
     repaint();
   }
 
@@ -236,8 +293,12 @@ class BenchPanel extends JPanel {
       boolean moving = item.getId().equals(draggedId) && dragCentre != null;
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
+      // only the tube itself shakes a few px side to side; its layer bar and text stay put, and
+      // a tube that's being dragged follows the cursor without shaking
+      int shake = isWobbling(item.getId()) && !moving
+          ? (int) Math.round(3 * Math.sin(wobbleFramesLeft * 1.6)) : 0;
       drawThing(g, templateOf(item), item.getLabel(), x, y, 1f,
-          SpriteCatalog.spriteFor(item));
+          SpriteCatalog.spriteFor(item), shake);
       drawLayers(g, item, x, y);
       drawContents(g, item, x, y);
     }
@@ -330,14 +391,28 @@ class BenchPanel extends JPanel {
     FontMetrics metrics = g.getFontMetrics();
     g.drawString(text, cx - metrics.stringWidth(text) / 2,
         cy + size.height / 2 + metrics.getAscent() * 2 + 4);
+    // one more line for the stirs, green once the step's count is reached. A full line height
+    // below, so letters that hang down (the "p" in "pH") don't touch it.
+    String stirred = stirText(item.getStirs(), stirGoal);
+    if (!stirred.isEmpty()) {
+      g.setColor(stirGoal > 0 && item.getStirs() >= stirGoal ? Theme.GREEN : new Color(0x555555));
+      g.drawString(stirred, cx - metrics.stringWidth(stirred) / 2,
+          cy + size.height / 2 + metrics.getAscent() * 2 + 4 + metrics.getHeight());
+    }
   }
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
       float alpha, Image current) {
+    drawThing(g, templateId, label, cx, cy, alpha, current, 0);
+  }
+
+  // shake moves only the sprite sideways (a stir's wobble); the caption stays where it is
+  private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
+      float alpha, Image current, int shake) {
     g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
         alpha));
     Dimension size = sizeOf(templateId);
-    int left = cx - size.width / 2;
+    int left = cx - size.width / 2 + shake;
     int top = cy - size.height / 2;
     Image sprite = current != null ? current : SpriteCatalog.spriteOf(templateId);
     if (sprite != null) {

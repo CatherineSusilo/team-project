@@ -161,6 +161,47 @@ class CheckpointViewTest {
     return found;
   }
 
+  @Test
+  void choicesStayCloseTogetherOnATallScreen() {
+    CheckpointViewModel viewModel = new CheckpointViewModel();
+    CheckpointView view = viewFor(viewModel);
+    viewModel.setQuestion(10, "Precipitate the product", "Why does a solid appear?",
+        List.of("first", "second", "third", "fourth"), List.of(0, 1, 2, 3), true);
+    viewModel.firePropertyChanged(CheckpointViewModel.QUESTION);
+
+    view.setSize(900, 1000);                        // much taller than the question needs
+    layOut(view);
+
+    int gap = onScreenY(button(view, choiceText("second")))
+        - onScreenY(button(view, choiceText("first")));
+    assertTrue(gap < 40, "choices are " + gap + " px apart, spread to fill the screen");
+    int belowCard = onScreenY(button(view, "I understand, continue →"))
+        - onScreenY(button(view, "Check Answer"));
+    assertTrue(belowCard < 200, "Continue sits just under the card, not at the bottom");
+  }
+
+  // A choice's text as the view shows it (wrapped in HTML to a fixed width).
+  private static String choiceText(String choice) {
+    return "<html><div style='width: 600px'>" + choice + "</div></html>";
+  }
+
+  private static int onScreenY(Component component) {
+    int y = 0;
+    for (Component c = component; c != null && !(c instanceof CheckpointView); c = c.getParent()) {
+      y += c.getY();
+    }
+    return y;
+  }
+
+  private static void layOut(Component component) {
+    component.doLayout();
+    if (component instanceof Container) {
+      for (Component child : ((Container) component).getComponents()) {
+        layOut(child);
+      }
+    }
+  }
+
   private static AbstractButton button(Container container, String text) {
     List<AbstractButton> found = new ArrayList<>();
     collect(container, found);

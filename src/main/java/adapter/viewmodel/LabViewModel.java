@@ -28,6 +28,7 @@ public class LabViewModel {
   private List<String> trayTemplates = List.of();
   private List<ItemState> items = List.of();
   private double waitMinutes;
+  private int stirGoal;
   private String meltingRange = "";
   private String percentRecovery = "";
 
@@ -48,6 +49,7 @@ public class LabViewModel {
     this.prevLocked = state.isPrevLocked();
     this.trayTemplates = List.copyOf(state.getTrayTemplates());
     this.waitMinutes = state.getWaitMinutes();
+    this.stirGoal = state.getStirGoal();
     this.meltingRange = state.getMeltingRange() == null ? "" : state.getMeltingRange();
     this.percentRecovery = state.getPercentRecovery() == null ? "" : state.getPercentRecovery();
     List<ItemState> shown = new ArrayList<>();
@@ -55,7 +57,7 @@ public class LabViewModel {
       shown.add(new ItemState(item.getId(), item.getType(), item.getLabel(), item.getX(),
           item.getY(), item.getLayerPhases(), item.getLayerVolumes(), item.hasSolid(),
           item.isSettled(), item.isCovered(), item.isCold(), item.getDisplay(), item.getPh(),
-          item.getSubstance(), item.getDrops()));
+          item.getSubstance(), item.getDrops(), item.getStirs()));
     }
     this.items = List.copyOf(shown);
   }
@@ -137,5 +139,9 @@ public class LabViewModel {
 
   public double getWaitMinutes() {
     return waitMinutes;
+  }
+
+  public int getStirGoal() {
+    return stirGoal;
   }
 }
