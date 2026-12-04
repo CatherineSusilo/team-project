@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data.Lab3Definition;
 import entity.AcidBaseRule;
+import entity.Action;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
@@ -29,6 +30,7 @@ import entity.Vec2;
 import entity.Vessel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.ItemData;
@@ -298,12 +300,35 @@ class TransferContentsInteractorTest {
   }
 
   @Test
+  void aDrawIsRecordedAsWhatActuallyMoved() {
+    // 0.3 mL left in the cylinder: asking for 1.5 mL draws 0.3, and 0.3 is what's recorded
+    bench.getMixture("etherCylinder").add(Substances.ETHER, 0.3);
+    List<Action> recorded = new ArrayList<>();
+    bench.getLab().attachRules(List.of((lab, action) -> {
+      recorded.add(action);
+      return null;
+    }));
+    interactor.execute(new TransferContentsInputData("etherCylinder", "pipette", 1.5,
+        TransferUnit.ML));
+    assertNull(error);
+    assertEquals(0.3, bench.getMixture("pipette").totalVolume(), TOLERANCE);
+    assertEquals(0.3, recorded.get(0).getAmount(), TOLERANCE);
+  }
+
+  @Test
   void pipetteOverCapacityFails() {
     interactor.execute(new TransferContentsInputData("fullEtherCylinder", "pipette", 2.5,
         TransferUnit.ML));
-    assertEquals("That won't fit.", error);
+    assertEquals("A pipette only holds 2.0 mL.", error);
     assertTrue(bench.getMixture("pipette").getLayers().isEmpty());
     assertEquals(6.0, bench.getMixture("fullEtherCylinder").totalVolume(), TOLERANCE);
+  }
+
+  @Test
+  void anythingElseOverCapacityJustWontFit() {
+    interactor.execute(new TransferContentsInputData("fullEtherCylinder", "testTube", 20,
+        TransferUnit.ML));                                         // the test tube holds 15 mL
+    assertEquals("That won't fit.", error);
   }
 
   @Test
