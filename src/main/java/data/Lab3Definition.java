@@ -101,7 +101,8 @@ public final class Lab3Definition {
   public static List<MistakeRule> rules() {
     // B1, the first step where HCl is allowed, is step 9 (A1-A9 are 0-8); A9 is step 8 and B4
     // is step 12.
-    return List.of(new EarlyHclRule(9), new WashWaterRule(8), new WrongTargetRule(),
+    return List.of(new EarlyHclRule(9),
+        new WashWaterRule(8, Lab3Definition::secondWashAdded), new WrongTargetRule(),
         new NewPipetteRule(12), new RinseDrawRule(12),
         new LabelRule(), new EtherInWaterCylinderRule(), new FilterPaperRule(),
         new EtherInAqueousRule(), new TareRule(), new UnsettledDrawRule(),

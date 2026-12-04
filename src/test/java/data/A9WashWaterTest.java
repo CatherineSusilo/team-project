@@ -12,6 +12,7 @@ import entity.Lab;
 import entity.StepStatus;
 import entity.UnknownSample;
 import entity.Vec2;
+import entity.Vessel;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +57,7 @@ class A9WashWaterTest {
 
   @Test
   void drawingFromTheAqueousTestTubeGetsTheWashWaterHint() {
+    ((Vessel) lab.getBench().getItem("test_tube-1")).setLabel("aqueous");   // as in A2
     lab.record(new Action(ActionKind.MOVE_LIQUID, "test_tube-1", "pipette-1", 2, null, ""));
 
     assertEquals("That's your aqueous layer, with your drug in it. Leave it in the test tube "

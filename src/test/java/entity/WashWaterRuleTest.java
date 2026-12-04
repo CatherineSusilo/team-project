@@ -26,13 +26,17 @@ class WashWaterRuleTest {
         10, 25), new Vec2(0, 0));
     lab.getBench().addItem(new Vessel("conical_tube-1", ItemType.CONICAL_TUBE, new Vec2(0, 0),
         15, 6), new Vec2(0, 0));
-    lab.getBench().addItem(new Vessel("test_tube-1", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8),
-        new Vec2(0, 0));
+    Vessel aqueous = new Vessel("test_tube-1", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8);
+    aqueous.setLabel(" Aqueous ");                        // A2, written loosely
+    lab.getBench().addItem(aqueous, new Vec2(0, 0));
+    lab.getBench().addItem(new Vessel("test_tube-2", ItemType.TEST_TUBE, new Vec2(0, 0), 15, 8),
+        new Vec2(0, 0));                                  // a spare, unlabelled
     lab.getBench().addItem(new PasteurPipette("pipette-1", new Vec2(0, 0)), new Vec2(0, 0));
   }
 
+  // the wash water isn't in yet, as at the start of A9
   private static String check(Lab lab, int washStep, Action action) {
-    return new WashWaterRule(washStep).check(lab, action);
+    return new WashWaterRule(washStep, l -> false).check(lab, action);
   }
 
   private static Action add(String from, String to) {
@@ -56,6 +60,17 @@ class WashWaterRuleTest {
   @Test
   void drawingFromTheAqueousTestTubeIsFlagged() {
     assertEquals(NOT_THE_AQUEOUS_LAYER, check(lab, 0, move("test_tube-1", "pipette-1")));
+  }
+
+  @Test
+  void drawingFromATubeNotLabelledAqueousIsFine() {
+    assertNull(check(lab, 0, move("test_tube-2", "pipette-1")));
+  }
+
+  @Test
+  void drawingBackOutOfTheAqueousTubeAfterTheWashIsFine() {
+    // the end of A9: too much went into the test tube, so some is drawn back to fix it
+    assertNull(new WashWaterRule(0, l -> true).check(lab, move("test_tube-1", "pipette-1")));
   }
 
   @Test
