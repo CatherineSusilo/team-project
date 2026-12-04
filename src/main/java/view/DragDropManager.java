@@ -2,6 +2,7 @@ package view;
 
 import adapter.controller.GuessUnknownController;
 import adapter.controller.MoveItemController;
+import adapter.controller.RemoveItemController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UseItemController;
@@ -31,6 +32,7 @@ class DragDropManager {
   private TransferPrompts prompts;
   private UseItemController use;
   private GuessUnknownController guess;
+  private RemoveItemController remove;
   private Runnable undo = () -> { };
   private Runnable pauseClock = () -> { };
   private Runnable resumeClock = () -> { };
@@ -116,6 +118,15 @@ class DragDropManager {
   }
 
   /**
+   * Turns on "Put away" in the right-click menu.
+   *
+   * @param controller takes an item off the bench
+   */
+  void enableRemove(RemoveItemController controller) {
+    this.remove = controller;
+  }
+
+  /**
    * An entry of an item's right-click menu was chosen.
    *
    * @param itemId the item
@@ -124,6 +135,12 @@ class DragDropManager {
   void useItem(String itemId, ItemActions.Action action) {
     if (ItemActions.GUESS.equals(action.getOperation())) {
       pickDrug();
+      return;
+    }
+    if (ItemActions.PUT_AWAY.equals(action.getOperation())) {
+      if (remove != null) {
+        remove.execute(itemId);
+      }
       return;
     }
     if (use == null) {

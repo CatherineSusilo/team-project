@@ -7,7 +7,7 @@ import java.util.Set;
 
 /**
  * What the student can do to an item on the bench by right-clicking it: write a label, cover it,
- * tare the scale, stir, add filter paper, turn the vacuum on or off.
+ * tare the scale, stir, add filter paper, turn the vacuum on or off, put it away.
  */
 final class ItemActions {
 
@@ -42,6 +42,14 @@ final class ItemActions {
   /** The pseudo-operation that opens the drug picker (it is not a UseItem operation). */
   static final String GUESS = "GUESS";
 
+  /** The pseudo-operation that puts an item away (the RemoveItem use case, not UseItem). */
+  static final String PUT_AWAY = "PUT_AWAY";
+
+  // never put away: the fume hood's own equipment, the reagent bottles and the unknown's vial
+  // (the RemoveItem use case turns them down too)
+  private static final Set<String> FIXED = Set.of("SCALE", "VACUUM_TAP", "MELTING_POINT_APP",
+      "IR_SPECTROMETER", "DROPPER", "SOLVENT_BOTTLE", "VIAL");
+
   private ItemActions() {
   }
 
@@ -75,6 +83,11 @@ final class ItemActions {
     }
     if ("MELTING_POINT_APP".equals(type)) {
       actions.add(new Action("Pick which drug it is...", GUESS, false));
+    }
+    // last, so it's never clicked by accident instead of the item's own actions. Anything that
+    // still holds something is turned down with "Empty it first."
+    if (!FIXED.contains(type)) {
+      actions.add(new Action("Put away", PUT_AWAY, false));
     }
     return actions;
   }

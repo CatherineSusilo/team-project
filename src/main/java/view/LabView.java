@@ -3,6 +3,7 @@ package view;
 import adapter.controller.GuessUnknownController;
 import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
+import adapter.controller.RemoveItemController;
 import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UseItemController;
@@ -141,6 +142,15 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   public void setGuessUnknown(GuessUnknownController controller) {
     manager.enableGuess(controller);
+  }
+
+  /**
+   * Turns on "Put away" in the bench's right-click menu.
+   *
+   * @param controller takes an item off the bench
+   */
+  public void setRemoveItem(RemoveItemController controller) {
+    manager.enableRemove(controller);
   }
 
   /**

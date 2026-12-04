@@ -8,6 +8,7 @@ import adapter.controller.GuessUnknownController;
 import adapter.controller.LoadDashboardController;
 import adapter.controller.MoveItemController;
 import adapter.controller.NavigateStepController;
+import adapter.controller.RemoveItemController;
 import adapter.controller.ResetModuleController;
 import adapter.controller.SaveNotebookController;
 import adapter.controller.SaveQuizController;
@@ -27,6 +28,7 @@ import adapter.presenter.GuessUnknownPresenter;
 import adapter.presenter.LoadDashboardPresenter;
 import adapter.presenter.MoveItemPresenter;
 import adapter.presenter.NavigateStepPresenter;
+import adapter.presenter.RemoveItemPresenter;
 import adapter.presenter.ResetModulePresenter;
 import adapter.presenter.SaveNotebookPresenter;
 import adapter.presenter.SaveQuizPresenter;
@@ -44,6 +46,7 @@ import adapter.viewmodel.DashboardViewModel;
 import adapter.viewmodel.LabViewModel;
 import adapter.viewmodel.QuizViewModel;
 import data.JsonLabDataAccessObject;
+import data.Lab3Definition;
 import data.PdfCompletionReportWriter;
 import data.PdfNotebookWriter;
 import data.PubChemCompoundDataAccessObject;
@@ -71,6 +74,7 @@ import usecase.guessunknown.GuessUnknownInteractor;
 import usecase.loaddashboard.LoadDashboardInteractor;
 import usecase.moveitem.MoveItemInteractor;
 import usecase.navigatestep.NavigateStepInteractor;
+import usecase.removeitem.RemoveItemInteractor;
 import usecase.resetmodule.ResetModuleInteractor;
 import usecase.savenotebook.SaveNotebookInteractor;
 import usecase.savequiz.SaveQuizInteractor;
@@ -150,6 +154,9 @@ public class LabApp {
         new GuessUnknownInteractor(dataAccess, new GuessUnknownPresenter(labViewModel)));
     UndoController undoController = new UndoController(
         new UndoInteractor(dataAccess, new UndoPresenter(labViewModel)));
+    RemoveItemController removeItemController = new RemoveItemController(
+        new RemoveItemInteractor(dataAccess, new RemoveItemPresenter(labViewModel),
+            Lab3Definition::stillNeeded));
     ResetModuleController resetModuleController = new ResetModuleController(
         new ResetModuleInteractor(dataAccess,
             new ResetModulePresenter(labViewModel, dashboardViewModel)));
@@ -185,6 +192,7 @@ public class LabApp {
       labView.setUseItem(useItemController);
       labView.setWait(waitController);
       labView.setGuessUnknown(guessUnknownController);
+      labView.setRemoveItem(removeItemController);
       DashboardView dashboard = new DashboardView(dashboardViewModel, loadDashboardController,
           saveNotebookController, resetModuleController, exportCompletionController,
           exportNotebookController, quizView, compoundSearchView, page -> {
