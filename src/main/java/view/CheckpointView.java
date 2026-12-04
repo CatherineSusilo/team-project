@@ -39,7 +39,9 @@ public class CheckpointView extends JPanel implements PropertyChangeListener {
 
   private final JLabel heading = new JLabel();
   private final JLabel prompt = new JLabel();
-  private final JPanel choicesPanel = new JPanel(new GridLayout(0, 1));
+  // A small fixed gap between choices: the card keeps its own height (see the constructor),
+  // so the grid never stretches the choices apart to fill the screen.
+  private final JPanel choicesPanel = new JPanel(new GridLayout(0, 1, 0, 6));
   private final List<AbstractButton> choiceButtons = new ArrayList<>();
   private final JLabel feedback = new JLabel();
   private final JLabel message = new JLabel();
@@ -89,7 +91,7 @@ public class CheckpointView extends JPanel implements PropertyChangeListener {
     feedbackArea.add(feedback, BorderLayout.CENTER);
     feedbackArea.add(message, BorderLayout.SOUTH);
 
-    JPanel card = new JPanel(new BorderLayout(0, 16));
+    JPanel card = new JPanel(new BorderLayout(0, 12));
     card.setBackground(Color.WHITE);
     card.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createLineBorder(Theme.DISABLED, 1, true),
@@ -98,10 +100,13 @@ public class CheckpointView extends JPanel implements PropertyChangeListener {
     card.add(choicesPanel, BorderLayout.CENTER);
     card.add(feedbackArea, BorderLayout.SOUTH);
 
+    // The card sits at the top at its own height, with Continue just under it; any spare room
+    // stays below. In the centre it would fill the screen and spread the choices far apart.
     JPanel nextRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    nextRow.setOpaque(false);
     nextRow.add(next);
-    add(card, BorderLayout.CENTER);
-    add(nextRow, BorderLayout.SOUTH);
+    add(card, BorderLayout.NORTH);
+    add(nextRow, BorderLayout.CENTER);
   }
 
   /**
