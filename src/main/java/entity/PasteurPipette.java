@@ -116,4 +116,13 @@ public class PasteurPipette extends Vessel {
   public boolean canMix(String tubeId) {
     return clean || tubeId.equals(mixingTubeId);
   }
+
+  /**
+   * The tube this pipette mixes, kept from A5 to A9.
+   *
+   * @return the tube's id, or null if it has never mixed one
+   */
+  public String getMixingTubeId() {
+    return mixingTubeId;
+  }
 }

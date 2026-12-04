@@ -30,6 +30,7 @@ import entity.MultiPartStep;
 import entity.NewPipetteRule;
 import entity.Operation;
 import entity.OrderRule;
+import entity.PasteurPipette;
 import entity.Peak;
 import entity.Phase;
 import entity.PrecipitateStep;
@@ -74,7 +75,38 @@ public final class Lab3Definition {
   // drops add no volume), so 3 mL or more means at least 0.5 mL of wash water was added.
   private static final double WASHED_WATER_ML = 3;
 
+  // The last step each item is used in (A1-A9 are steps 0-8, B1-B8 are 9-16). Until then it
+  // can't be put away, as no later tray offers it again: the conical tube until the A9 wash,
+  // the test tube until it's tipped onto the funnel (B3), the cylinders and ice bath until the
+  // cold rinses (B4), the stand and flask until the vacuum drying (B5), the funnel until the
+  // solid is scraped off it (B6), and the watch glass until the IR (B8).
+  private static final Map<String, Integer> LAST_NEEDED = Map.of("conical_tube", 8,
+      "test_tube", 11, "cylinder", 12, "ice_bath", 12, "clamp_stand", 13, "flask", 13,
+      "funnel", 14, "watch_glass", 16);
+  // A9: the mixing pipette is kept from A5 until the second wash is mixed.
+  private static final int LAST_MIXING_STEP = 8;
+
   private Lab3Definition() {
+  }
+
+  /**
+   * Whether an item is still needed by this or a later step, so it can't be put away yet. An
+   * item the current step's tray offers can go, since another can be taken out again.
+   *
+   * @param lab the lab, on its current step
+   * @param item the item the student wants to put away
+   * @return true if the item has to stay on the bench
+   */
+  public static boolean stillNeeded(Lab lab, LabItem item) {
+    int step = lab.getCurrentIndex();
+    if (item instanceof PasteurPipette && ((PasteurPipette) item).getMixingTubeId() != null
+        && step <= LAST_MIXING_STEP) {
+      return true;                     // only this pipette may mix the tube (A5-A9)
+    }
+    String template = Bench.templateIdOf(item.getId());
+    Integer last = LAST_NEEDED.get(template);
+    return last != null && step <= last
+        && !lab.currentStep().getTrayTemplates().contains(template);
   }
 
   /**
