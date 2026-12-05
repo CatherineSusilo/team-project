@@ -432,7 +432,8 @@ class UseItemInteractorTest {
 
     interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
 
-    assertNull(error);
+    assertEquals("No solid came out, so that stir doesn't count. Add the HCl first, then stir.",
+        error);                                           // says why the count didn't go up
     assertEquals(0, testTube.getStirCount());
     assertEquals(1, bench.snapshots);                     // it still stirred, and can be undone
   }

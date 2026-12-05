@@ -31,6 +31,7 @@ import entity.Peak;
 import entity.Range;
 import entity.Scale;
 import entity.StepStatus;
+import entity.StirStep;
 import entity.StockBottle;
 import entity.Substances;
 import entity.UnknownSample;
@@ -621,11 +622,14 @@ class Lab3DefinitionTest {
         .addReagent(testTube.getMixture(), Substances.HCL, 20 * StockBottle.DROP_ML);
   }
 
-  /** The stir rod on the test tube (what UseItem STIR does). */
+  /** The stir rod on the test tube (what UseItem STIR does): it mixes, and only counts the
+   * stir if it brings the drug out. */
   private static void stir(Vessel testTube, int times) {
     for (int i = 0; i < times; i++) {
-      testTube.stir();
       testTube.getMixture().mix(Mixture.FULL_MIX);
+      if (StirStep.bringsDrugOut(testTube)) {
+        testTube.stir();
+      }
     }
   }
 

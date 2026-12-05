@@ -241,7 +241,7 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "B1 Acidify",
         "Add 20 drops of HCl to the test tube and stir " + B1_STIRS + " times.",
         "Add 20 drops of HCl to the test tube, then stir it " + B1_STIRS + " times with the stir "
-            + "rod. No solid after stirring? Cooling it in the ice bath (next step) brings it out.",
+            + "rod. Only stirs after the HCl count, once the solid starts to come out.",
         List.of("hcl_bottle", "stir_rod"), false,
         List.of(new AddReagentStep(ItemType.TEST_TUBE, Substances.HCL, 20),
             new StirStep(steps.size(), B1_STIRS, Lab3Definition::isSetupAction))));

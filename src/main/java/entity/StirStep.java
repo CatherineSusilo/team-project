@@ -43,11 +43,12 @@ public class StirStep extends LabStep {
     return false;
   }
 
+  // A stir is only counted when it brings the drug out (UseItemInteractor checks that, once),
+  // so reaching the count is enough.
   @Override
   public boolean isComplete(Lab lab) {
     for (LabItem item : lab.getBench().getItems()) {
-      if (item.getType() == ItemType.TEST_TUBE && ((Vessel) item).getStirCount() >= stirs
-          && bringsDrugOut((Vessel) item)) {
+      if (item.getType() == ItemType.TEST_TUBE && ((Vessel) item).getStirCount() >= stirs) {
         return true;
       }
     }

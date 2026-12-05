@@ -153,9 +153,9 @@ class DragDropTransferTest {
         viewModel::getTitle, prompts);
   }
 
-  /** A test tube and the stir rod on the bench, with a UseItem that stirs only a tube with
-   * liquid in it, like the real one. */
-  private Vessel stirSetUp(double waterMl) {
+  /** A test tube and the stir rod on the bench, with a UseItem like the real one: an empty tube
+   * is refused, and a stir only counts if it brings the drug out ({@code counts}). */
+  private Vessel stirSetUp(double waterMl, boolean counts) {
     Vessel tube = new Vessel("test_tube-1", ItemType.TEST_TUBE, new Vec2(400, 300), 15, 8);
     tube.getMixture().add(Substances.WATER, waterMl);
     lab.getBench().addItem(tube, new Vec2(400, 300));
@@ -164,18 +164,21 @@ class DragDropTransferTest {
     viewModel.setState(usecase.LabStateMapper.from(lab));
     bench.showItems(viewModel.getItems());
     manager.enableUse(new UseItemController(in -> {
-      if (tube.getMixture().totalVolume() > 0) {
-        viewModel.setState(usecase.LabStateMapper.from(lab));       // went through
-      } else {
+      if (tube.getMixture().totalVolume() == 0) {
         viewModel.setMessage("There's nothing to stir yet.");        // refused, nothing changes
+        return;
       }
+      if (counts) {
+        tube.stir();
+      }
+      viewModel.setState(usecase.LabStateMapper.from(lab));         // went through
     }), prompts);
     return tube;
   }
 
   @Test
-  void aStirThatWentThroughMakesTheTubeWobble() {
-    stirSetUp(3);
+  void aStirThatCountedMakesTheTubeWobble() {
+    stirSetUp(3, true);
 
     manager.itemMoved("stir_rod-1", 400, 300);       // the stir rod dropped on the tube
 
@@ -183,8 +186,18 @@ class DragDropTransferTest {
   }
 
   @Test
+  void aStirThatDidNotCountDoesNotWobble() {
+    // before the HCl: it mixed, but the count didn't go up (the lab's message says why)
+    stirSetUp(3, false);
+
+    manager.itemMoved("stir_rod-1", 400, 300);
+
+    assertFalse(bench.isWobbling("test_tube-1"));
+  }
+
+  @Test
   void aRefusedStirDoesNotWobble() {
-    stirSetUp(0);
+    stirSetUp(0, true);
 
     manager.itemMoved("stir_rod-1", 400, 300);
 

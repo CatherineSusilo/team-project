@@ -26,7 +26,7 @@ class DragDropManager {
   private BenchPanel bench;
   private String draggingTemplate;
   private TransferContentsController transfer;
-  private Supplier<Object> stateToken = () -> null;
+  private Supplier<List<ItemState>> stateToken = () -> null;
   private Supplier<String> instruction = () -> "";
   private Supplier<String> title = () -> "";
   private TransferPrompts prompts;
@@ -61,13 +61,13 @@ class DragDropManager {
    * Turns on pouring: dropping a bottle, vial or pipette on a container moves what is in it.
    *
    * @param controller moves contents between items
-   * @param token changes whenever the lab state does, so a transfer that went through can be
-   *     told from one that was refused
+   * @param token the items as the lab shows them now. The list is replaced whenever the lab
+   *     state is, so a transfer that went through can be told from one that was refused
    * @param instructionText the current step's instruction, which names how many drops to add
    * @param titleText the current step's title
    * @param questions how the student is asked how much
    */
-  void enableTransfers(TransferContentsController controller, Supplier<Object> token,
+  void enableTransfers(TransferContentsController controller, Supplier<List<ItemState>> token,
       Supplier<String> instructionText, Supplier<String> titleText, TransferPrompts questions) {
     this.transfer = controller;
     this.stateToken = token;
@@ -364,14 +364,29 @@ class DragDropManager {
     }
   }
 
-  // Stirs a tube once (B1), from the menu or the stir rod. A stir that went through makes the
-  // tube wobble, so the student sees it; a refused one ("There's nothing to stir yet.") doesn't.
+  // Stirs a tube once (B1), from the menu or the stir rod. A stir that counted makes the tube
+  // wobble, so the student sees it go in. One that was refused ("There's nothing to stir yet.")
+  // or didn't count (no HCl yet, which the lab explains in its message) doesn't.
   private void stir(String tubeId) {
-    Object before = stateToken.get();
+    int before = stirsOf(tubeId);
     use.execute(tubeId, "STIR", "");
-    if (stateToken.get() != before) {
+    if (stirsOf(tubeId) > before) {
       bench.wobble(tubeId);
     }
+  }
+
+  // The tube's counted stirs as the lab shows them now, or 0 if it isn't there.
+  private int stirsOf(String tubeId) {
+    List<ItemState> items = stateToken.get();
+    if (items == null) {
+      return 0;
+    }
+    for (ItemState item : items) {
+      if (item.getId().equals(tubeId)) {
+        return item.getStirs();
+      }
+    }
+    return 0;
   }
 
   // Runs one transfer and says whether the lab accepted it.

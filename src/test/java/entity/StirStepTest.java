@@ -52,11 +52,9 @@ class StirStepTest {
   }
 
   @Test
-  void stirsWithNoSolidDoNot() {
-    for (int i = 0; i < 5; i++) {
-      tube.stir();
-    }
+  void withNoSolidAStirWouldNotCount() {
+    // water with nothing out of it: UseItemInteractor asks this before counting a stir, so
+    // the step itself only compares the count
     assertFalse(StirStep.bringsDrugOut(tube));
-    assertFalse(step.isComplete(lab));
   }
 }

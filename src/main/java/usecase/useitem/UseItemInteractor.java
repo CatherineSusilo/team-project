@@ -284,10 +284,16 @@ public class UseItemInteractor implements UseItemInputBoundary {
     }
     dataAccess.pushSnapshot();
     vessel.getMixture().mix(Mixture.FULL_MIX);     // at pH 1 the drug turns solid
-    if (StirStep.bringsDrugOut(vessel)) {
+    boolean counts = StirStep.bringsDrugOut(vessel);
+    if (counts) {
       vessel.stir();                                // B1 counts the stirs with the HCl in
     }
     finish(lab, in);
+    if (!counts) {
+      // it mixed, but say why the count didn't go up, rather than leave the student guessing
+      presenter.prepareFailView("No solid came out, so that stir doesn't count. Add the HCl "
+          + "first, then stir.");
+    }
   }
 
   // After a change: the steps and mistake rules see the action, the lab is saved, and the
