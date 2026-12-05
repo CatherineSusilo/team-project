@@ -147,6 +147,40 @@ class MoveItemInteractorTest {
   }
 
   @Test
+  void movingTheScaleAwayLeavesTheBeakerBehind() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "beaker", 500, 500);
+    put(lab, "scale", 700, 500);
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+    move(dataAccess, "beaker-1", 690, 500);
+    assertEquals("beaker-1", scale.getPlacedId());
+
+    move(dataAccess, "scale-1", 100, 100);            // the scale dragged off on its own
+
+    assertNull(scale.getPlacedId());                  // so an empty-looking scale is empty
+  }
+
+  @Test
+  void movingTheBeakerAwayLeavesTheTubeBehind() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "beaker", 500, 500);
+    put(lab, "conical_tube", 100, 100);
+    move(dataAccess, "conical_tube-1", 490, 500);
+    Vessel beaker = (Vessel) lab.getBench().getItem("beaker-1");
+    assertEquals("conical_tube-1", beaker.getHoldingId());
+
+    move(dataAccess, "beaker-1", 100, 300);
+
+    assertNull(beaker.getHoldingId());
+
+    move(dataAccess, "conical_tube-1", 110, 300);     // a nudge that stays by it keeps it in
+    move(dataAccess, "beaker-1", 105, 310);
+    assertEquals("conical_tube-1", beaker.getHoldingId());
+  }
+
+  @Test
   void movingATubeOutOfTheBeakerLetsGoOfIt() {
     FakeDataAccess dataAccess = new FakeDataAccess();
     Lab lab = dataAccess.getLab();

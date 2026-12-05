@@ -126,10 +126,18 @@ public class MoveItemInteractor implements MoveItemInputBoundary {
   }
 
   // A4: a tube dropped by a beaker goes in it, and a vessel dropped by the scale goes on it.
-  // Moving an item away takes it off the scale / out of the beaker again.
+  // Moving an item away takes it off the scale / out of the beaker again, and so does moving
+  // the scale or beaker away from it: what was on or in it is left behind, so a scale or beaker
+  // that looks empty is empty.
   private static void updatePlacements(Bench bench, LabItem item) {
     refreshFiltration(bench);
     refreshIceBath(bench);
+    if (item instanceof Scale && isLeftBehind(bench, item, ((Scale) item).getPlacedId())) {
+      ((Scale) item).remove();
+    }
+    if (item instanceof Vessel && isLeftBehind(bench, item, ((Vessel) item).getHoldingId())) {
+      ((Vessel) item).releaseHeld();
+    }
     for (LabItem other : bench.getItems()) {
       if (other instanceof Scale && item.getId().equals(((Scale) other).getPlacedId())
           && !item.isNear(other)) {
@@ -156,5 +164,14 @@ public class MoveItemInteractor implements MoveItemInputBoundary {
         return;
       }
     }
+  }
+
+  // Whether the item a scale or beaker had on or in it is no longer by it (or gone).
+  private static boolean isLeftBehind(Bench bench, LabItem holder, String heldId) {
+    if (heldId == null) {
+      return false;
+    }
+    LabItem held = bench.getItem(heldId);
+    return held == null || !held.isNear(holder);
   }
 }
