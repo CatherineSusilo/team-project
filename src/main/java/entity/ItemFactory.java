@@ -20,6 +20,7 @@ public class ItemFactory {
       case GRADUATED_CYLINDER:
       case BEAKER:
       case WATCH_GLASS:
+      case SPATULA:                      // B6: it carries the solid from the funnel to the glass
         return new Vessel(id, template.getType(), origin, template.getCapacity(),
             template.getGlassMassG());
       case FILTRATION_FLASK:

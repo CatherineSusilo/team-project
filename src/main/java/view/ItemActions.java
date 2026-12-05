@@ -99,4 +99,14 @@ final class ItemActions {
   static boolean isStirRod(ItemState item) {
     return "TOOL".equals(item.getType()) && item.getId().startsWith("stir_rod");
   }
+
+  /**
+   * Whether the item is the spatula, which scrapes the solid off the funnel (B6).
+   *
+   * @param item an item on the bench
+   * @return true for the spatula
+   */
+  static boolean isSpatula(ItemState item) {
+    return "SPATULA".equals(item.getType());
+  }
 }

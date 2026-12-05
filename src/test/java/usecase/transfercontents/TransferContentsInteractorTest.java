@@ -741,6 +741,34 @@ class TransferContentsInteractorTest {
   }
 
   @Test
+  void theSpatulaCarriesTheSolidFromTheFunnelToTheWatchGlass() {
+    afterB5();
+    bench.addVessel("spatula", ItemType.SPATULA, 0);
+    interactor.execute(new TransferContentsInputData("funnel", "spatula", 1,
+        TransferUnit.GRAMS));                               // the spatula dropped on the funnel
+    assertNull(error);
+    assertEquals(0.150, bench.getMixture("spatula").amountOf(Substances.ASPIRIN), TOLERANCE);
+    assertTrue(bench.getMixture("funnel").getLayers().isEmpty());
+
+    interactor.execute(new TransferContentsInputData("spatula", "watchGlass", 1,
+        TransferUnit.GRAMS));                               // then on the watch glass
+    assertNull(error);
+    assertEquals(0.150, bench.getMixture("watchGlass").amountOf(Substances.ASPIRIN), TOLERANCE);
+    assertTrue(bench.getMixture("spatula").getLayers().isEmpty());
+    assertEquals(2, bench.snapshots);
+  }
+
+  @Test
+  void anEmptySpatulaHasNothingToPutOnTheGlass() {
+    afterB5();
+    bench.addVessel("spatula", ItemType.SPATULA, 0);
+    interactor.execute(new TransferContentsInputData("spatula", "watchGlass", 1,
+        TransferUnit.GRAMS));
+    assertEquals("Scrape the solid off the funnel with the spatula first.", error);
+    assertEquals(0, bench.snapshots);
+  }
+
+  @Test
   void aPipetteRemembersTheSolventsItHasDrawn() {
     bench.addBottle("waterBottle", ItemType.SOLVENT_BOTTLE, Substances.WATER);
     interactor.execute(new TransferContentsInputData("waterBottle", "pipette", 1,

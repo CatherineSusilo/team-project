@@ -12,6 +12,7 @@ public enum ItemType {
   PIPETTE,
   DROPPER,
   TOOL,
+  SPATULA,
   SCALE,
   ICE_BATH,
   BUCHNER_FUNNEL,

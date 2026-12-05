@@ -23,10 +23,17 @@ class BenchPanel extends JPanel {
 
   private static final Color HOOD = new Color(0xE4E7EC);
   private static final Color DARK = new Color(0x3A3A3A);
-  private static final Color EMULSION = new Color(0xE8E2C8);
   private static final int HEADER_HEIGHT = 34;
   private static final int MAX_SIZE = 110;
+  // B2's equipment is drawn bigger or smaller than the rest, to look right next to each other:
+  // the tall clamp stand beside the flask it holds, the wide ice bath that three tubes and
+  // cylinders fit in, and the funnel that sits on the flask. MoveItemInteractor lines things up
+  // to match these sizes.
+  private static final int STAND_SIZE = 170;
+  private static final int ICE_BATH_SIZE = 190;
+  private static final int FUNNEL_SIZE = 75;
   private static final int BOX_SIZE = 70;
+  private static final int MIN_HIT_HEIGHT = 40;
   /** A stir makes the tube wobble for this many frames of {@link #WOBBLE_MS} each. */
   private static final int WOBBLE_FRAMES = 10;
   private static final int WOBBLE_MS = 35;
@@ -190,18 +197,42 @@ class BenchPanel extends JPanel {
    * @return the id of the topmost other item there, or null if there is none
    */
   String itemAt(Point point, String excludeId) {
-    for (int i = items.size() - 1; i >= 0; i--) {
-      ItemState item = items.get(i);
+    // front first, in the order they're drawn (see drawOrder)
+    List<ItemState> order = drawOrder();
+    for (int i = order.size() - 1; i >= 0; i--) {
+      ItemState item = order.get(i);
       if (item.getId().equals(excludeId)) {
         continue;
       }
       Dimension size = sizeOf(templateOf(item));
+      // a flat thing like the watch glass is easier to hit than it looks
+      double halfHeight = Math.max(size.height / 2.0, MIN_HIT_HEIGHT / 2.0);
       if (Math.abs(point.x - item.getX()) <= size.width / 2.0
-          && Math.abs(point.y - item.getY()) <= size.height / 2.0) {
+          && Math.abs(point.y - item.getY()) <= halfHeight) {
         return item.getId();
       }
     }
     return null;
+  }
+
+  // What things sit on or in is drawn first, so what's on it shows in front (and is the one a
+  // drop lands on): the scale, then the ice bath, the clamp stand, beakers and the flask, then
+  // everything else (the tube in the beaker, the funnel on the flask, ...).
+  private List<ItemState> drawOrder() {
+    List<ItemState> order = new java.util.ArrayList<>();
+    for (String back : List.of("scale", "ice_bath", "clamp_stand", "beaker", "flask")) {
+      for (ItemState item : items) {
+        if (back.equals(templateOf(item))) {
+          order.add(item);
+        }
+      }
+    }
+    for (ItemState item : items) {
+      if (!order.contains(item)) {
+        order.add(item);
+      }
+    }
+    return order;
   }
 
   /**
@@ -275,10 +306,28 @@ class BenchPanel extends JPanel {
     if (sprite == null) {
       return new Dimension(BOX_SIZE, BOX_SIZE);
     }
-    double scale = Math.min(1.0, (double) MAX_SIZE
+    int largest = MAX_SIZE;
+    if ("clamp_stand".equals(templateId)) {
+      largest = STAND_SIZE;
+    }
+    if ("ice_bath".equals(templateId)) {
+      largest = ICE_BATH_SIZE;
+    }
+    if ("funnel".equals(templateId)) {
+      largest = FUNNEL_SIZE;
+    }
+    double scale = Math.min(maxScale(templateId), (double) largest
         / Math.max(sprite.getWidth(null), sprite.getHeight(null)));
     return new Dimension((int) Math.round(sprite.getWidth(null) * scale),
         (int) Math.round(sprite.getHeight(null) * scale));
+  }
+
+  // Only the ice bath is drawn bigger than its picture; everything else is only ever shrunk.
+  private static double maxScale(String templateId) {
+    if ("ice_bath".equals(templateId)) {
+      return 2.0;
+    }
+    return 1.0;
   }
 
   @Override
@@ -289,18 +338,42 @@ class BenchPanel extends JPanel {
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
         RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     drawHood(g);
-    for (ItemState item : items) {
+    List<ItemState> order = drawOrder();
+    for (ItemState item : order) {
       boolean moving = item.getId().equals(draggedId) && dragCentre != null;
       int x = moving ? dragCentre.x : (int) item.getX();
       int y = moving ? dragCentre.y : (int) item.getY();
-      // only the tube itself shakes a few px side to side; its layer bar and text stay put, and
+      // only the tube itself shakes a few px side to side; its text stays put, and
       // a tube that's being dragged follows the cursor without shaking
       int shake = isWobbling(item.getId()) && !moving
           ? (int) Math.round(3 * Math.sin(wobbleFramesLeft * 1.6)) : 0;
       drawThing(g, templateOf(item), item.getLabel(), x, y, 1f,
-          SpriteCatalog.spriteFor(item), shake);
-      drawLayers(g, item, x, y);
-      drawContents(g, item, x, y);
+          SpriteCatalog.spriteFor(item), shake, false);
+    }
+    // the words go on after every picture, so no picture covers them
+    for (ItemState item : order) {
+      boolean moving = item.getId().equals(draggedId) && dragCentre != null;
+      final int x = moving ? dragCentre.x : (int) item.getX();
+      final int y = moving ? dragCentre.y : (int) item.getY();
+      ItemState support = null;
+      if (!moving) {
+        support = supportOf(item, order);
+      }
+      if (support != null && "beaker".equals(templateOf(item))) {
+        continue;   // a beaker on the scale: the scale and the tube in it say what's there
+      }
+      if ("clamp_stand".equals(templateOf(item)) && holdsSomething(item, order)) {
+        continue;   // the flask in its clamp says what's there
+      }
+      // the flask in the clamp keeps its words under it; anything else sitting in or on
+      // something has them above it, clear of the other one's
+      boolean above = support != null && !"clamp_stand".equals(templateOf(support));
+      boolean inBath = support != null && "ice_bath".equals(templateOf(support));
+      boolean showContents = !contentsText(item).isEmpty() && !inBath;
+      drawCaption(g, templateOf(item), item.getLabel(), x, y, above, showContents);
+      if (showContents) {
+        drawContents(g, item, x, y, above);
+      }
     }
     if (ghostTemplate != null && ghostCentre != null) {
       drawThing(g, ghostTemplate, "", ghostCentre.x, ghostCentre.y, 0.5f, null);
@@ -331,50 +404,11 @@ class BenchPanel extends JPanel {
     g.fillRect(0, getHeight() - 6, getWidth(), 6);
   }
 
-  /** A thin stacked bar beside the item: ether on top, water below, solid at the bottom. */
-  private static void drawLayers(Graphics2D g, ItemState item, int cx, int cy) {
-    double total = TransferRouter.volumeOf(item);
-    if (total <= 0) {
-      return;
+  // What the item says it holds, e.g. "ether 4.0 mL", or what a scale reads, or "" for nothing.
+  private String contentsText(ItemState item) {
+    if ("VACUUM_TAP".equals(item.getType())) {
+      return "";                                      // the picture says Vac On or Vac Off
     }
-    Dimension size = sizeOf(templateOf(item));
-    int barHeight = Math.max(20, size.height / 2);
-    int left = cx + size.width / 2 + 4;
-    int bottom = cy + barHeight / 2;
-    int used = 0;
-    if (!item.isSettled()) {
-      // One cloudy colour until the layers have separated.
-      g.setColor(EMULSION);
-      g.fillRect(left, bottom - barHeight, 8, barHeight);
-      g.setColor(Color.DARK_GRAY);
-      g.drawRect(left, bottom - barHeight, 8, barHeight);
-      return;
-    }
-    for (int i = 0; i < item.getLayerPhases().size(); i++) {
-      double volume = item.getLayerVolumes().get(i);
-      int height = (int) Math.round(barHeight * volume / total);
-      g.setColor(layerColour(item.getLayerPhases().get(i)));
-      g.fillRect(left, bottom - used - height, 8, height);
-      used += height;
-    }
-    g.setColor(Color.DARK_GRAY);
-    g.drawRect(left, bottom - barHeight, 8, barHeight);
-  }
-
-  /** The colour a layer is drawn in; the bottom layer comes first in the item's lists. */
-  static Color layerColour(String phase) {
-    switch (phase) {
-      case "ORGANIC":
-        return new Color(0xF2C94C);
-      case "AQUEOUS":
-        return new Color(0x6FB7E9);
-      default:
-        return new Color(0xCFCFCF);
-    }
-  }
-
-  /** A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". */
-  private void drawContents(Graphics2D g, ItemState item, int cx, int cy) {
     String text = TransferRouter.contentsOf(item);
     if (!item.getDisplay().isEmpty()) {
       text = item.getDisplay();
@@ -382,6 +416,15 @@ class BenchPanel extends JPanel {
     if ("MELTING_POINT_APP".equals(item.getType()) && !meltingRange.isEmpty()) {
       text = "melts " + meltingRange;
     }
+    return text;
+  }
+
+  /**
+   * A small line of text under the label saying what is in the item, e.g. "ether 4.0 mL". For
+   * an item sitting in or on another (A4), it goes just above the item instead.
+   */
+  private void drawContents(Graphics2D g, ItemState item, int cx, int cy, boolean above) {
+    String text = contentsText(item);
     if (text.isEmpty()) {
       return;
     }
@@ -389,33 +432,80 @@ class BenchPanel extends JPanel {
     g.setColor(new Color(0x555555));
     g.setFont(Theme.SANS_REGULAR.deriveFont(Theme.BODY_SIZE_SMALL - 1f));
     FontMetrics metrics = g.getFontMetrics();
-    g.drawString(text, cx - metrics.stringWidth(text) / 2,
-        cy + size.height / 2 + metrics.getAscent() * 2 + 4);
+    int baseline = cy + size.height / 2 + metrics.getAscent() * 2 + 4;
+    if (above) {
+      baseline = cy - size.height / 2 - metrics.getDescent() - 4;
+    }
+    g.drawString(text, cx - metrics.stringWidth(text) / 2, baseline);
     // one more line for the stirs, green once the step's count is reached. A full line height
     // below, so letters that hang down (the "p" in "pH") don't touch it.
     String stirred = stirText(item.getStirs(), stirGoal);
     if (!stirred.isEmpty()) {
       g.setColor(stirGoal > 0 && item.getStirs() >= stirGoal ? Theme.GREEN : new Color(0x555555));
-      g.drawString(stirred, cx - metrics.stringWidth(stirred) / 2,
-          cy + size.height / 2 + metrics.getAscent() * 2 + 4 + metrics.getHeight());
+      int stirLine = baseline + metrics.getHeight();
+      if (above) {
+        stirLine = baseline - 2 * metrics.getHeight();
+      }
+      g.drawString(stirred, cx - metrics.stringWidth(stirred) / 2, stirLine);
     }
+  }
+
+  // What the item sits in or on, drawn before it (the scale under the beaker, the beaker under
+  // the tube, the clamp stand holding the flask, the ice bath), or null if it stands on its own.
+  private static ItemState supportOf(ItemState item, List<ItemState> order) {
+    double bottom = item.getY() + sizeOf(templateOf(item)).height / 2.0;
+    ItemState support = null;
+    for (ItemState other : order) {
+      if (other == item) {
+        return support;                               // only the ones drawn before it
+      }
+      Dimension size = sizeOf(templateOf(other));
+      if (Math.abs(item.getX() - other.getX()) <= size.width / 2.0
+          && bottom >= other.getY() - size.height / 2.0 - 2
+          && bottom <= other.getY() + size.height / 2.0) {
+        support = other;                              // the last one drawn is right under it
+      }
+    }
+    return support;
+  }
+
+  // Whether something sits in or on this item.
+  private static boolean holdsSomething(ItemState item, List<ItemState> order) {
+    for (ItemState other : order) {
+      if (other != item && supportOf(other, order) == item) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
       float alpha, Image current) {
-    drawThing(g, templateId, label, cx, cy, alpha, current, 0);
+    drawThing(g, templateId, label, cx, cy, alpha, current, 0, true);
   }
 
   // shake moves only the sprite sideways (a stir's wobble); the caption stays where it is
   private static void drawThing(Graphics2D g, String templateId, String label, int cx, int cy,
-      float alpha, Image current, int shake) {
+      float alpha, Image current, int shake, boolean withCaption) {
     g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
         alpha));
     Dimension size = sizeOf(templateId);
     int left = cx - size.width / 2 + shake;
     int top = cy - size.height / 2;
-    Image sprite = current != null ? current : SpriteCatalog.spriteOf(templateId);
-    if (sprite != null) {
+    Image base = SpriteCatalog.spriteOf(templateId);
+    Image sprite = current != null ? current : base;
+    if (sprite != null && base != null && sameSize(sprite, base)) {
+      g.drawImage(sprite, left, top, size.width, size.height, null);
+    } else if (sprite != null && base != null) {
+      // a picture of a different size (the cold cylinder with its snowflake, the covered one
+      // with its cap) is drawn at the same scale, standing on the same spot, so it isn't squished
+      double scale = (double) size.width / base.getWidth(null);
+      int width = (int) Math.round(sprite.getWidth(null) * scale);
+      int height = (int) Math.round(sprite.getHeight(null) * scale);
+      int shift = (int) Math.round((SpriteCatalog.footCentre(base)
+          - SpriteCatalog.footCentre(sprite)) * scale);
+      g.drawImage(sprite, left + shift, top + size.height - height, width, height, null);
+    } else if (sprite != null) {
       g.drawImage(sprite, left, top, size.width, size.height, null);
     } else {
       g.setColor(Color.WHITE);
@@ -423,13 +513,35 @@ class BenchPanel extends JPanel {
       g.setColor(Color.GRAY);
       g.drawRoundRect(left, top, size.width, size.height, 12, 12);
     }
+    if (withCaption) {
+      drawCaption(g, templateId, label, cx, cy, false, false);
+    }
+    g.setComposite(java.awt.AlphaComposite.SrcOver);
+  }
+
+  private static boolean sameSize(Image one, Image other) {
+    return one.getWidth(null) == other.getWidth(null)
+        && one.getHeight(null) == other.getHeight(null);
+  }
+
+  // The item's name (or its label) under it, or above it, over its contents line, if it sits
+  // in or on another item.
+  private static void drawCaption(Graphics2D g, String templateId, String label, int cx, int cy,
+      boolean above, boolean hasContents) {
+    Dimension size = sizeOf(templateId);
+    int top = cy - size.height / 2;
     g.setColor(Color.DARK_GRAY);
     Font font = Theme.SANS_REGULAR.deriveFont(Theme.BODY_SIZE_SMALL);
     g.setFont(font);
     FontMetrics metrics = g.getFontMetrics();
     String caption = label.isEmpty() ? SpriteCatalog.nameOf(templateId) : label;
-    g.drawString(caption, cx - metrics.stringWidth(caption) / 2,
-        top + size.height + metrics.getAscent() + 2);
-    g.setComposite(java.awt.AlphaComposite.SrcOver);
+    int baseline = top + size.height + metrics.getAscent() + 2;
+    if (above) {
+      baseline = top - metrics.getDescent() - 4;
+      if (hasContents) {
+        baseline -= metrics.getHeight();
+      }
+    }
+    g.drawString(caption, cx - metrics.stringWidth(caption) / 2, baseline);
   }
 }
