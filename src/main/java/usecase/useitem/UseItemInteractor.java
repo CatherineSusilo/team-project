@@ -13,6 +13,7 @@ import entity.Operation;
 import entity.Peak;
 import entity.Range;
 import entity.Scale;
+import entity.StepStatus;
 import entity.StirStep;
 import entity.VacuumTap;
 import entity.Vessel;
@@ -288,17 +289,19 @@ public class UseItemInteractor implements UseItemInputBoundary {
     if (counts) {
       vessel.stir();                                // B1 counts the stirs with the HCl in
     }
-    finish(lab, in);
-    if (!counts) {
-      // it mixed, but say why the count didn't go up, rather than leave the student guessing
-      presenter.prepareFailView("No solid came out, so that stir doesn't count. Add the HCl "
-          + "first, then stir.");
+    boolean saved = finish(lab, in);
+    // it mixed, but say why the count didn't go up, rather than leave the student guessing. Only
+    // on a step that counts stirs (B1), and not over a mistake's hint or a failed save's warning
+    if (!counts && saved && lab.status() != StepStatus.MISTAKE
+        && lab.currentStep().stirGoal() > 0) {
+      presenter.prepareFailView("No solid yet, so that stir doesn't count. Stir once the HCl "
+          + "is in.");
     }
   }
 
   // After a change: the steps and mistake rules see the action, the lab is saved, and the
   // screen gets the whole lab (the label tape, the cover, the scale's number, the step).
-  private void finish(Lab lab, UseItemInputData in) {
+  private boolean finish(Lab lab, UseItemInputData in) {
     String text = "";
     if (in.getText() != null) {
       text = in.getText();
@@ -311,7 +314,9 @@ public class UseItemInteractor implements UseItemInputBoundary {
     } catch (UncheckedIOException e) {
       // the change already happened; only writing the save file failed, so don't redo it
       presenter.prepareFailView("Done, but your progress couldn't be saved.");
+      return false;
     }
+    return true;
   }
 
   // The container with this id on the bench, or null if it isn't one.

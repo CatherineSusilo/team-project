@@ -23,6 +23,7 @@ import entity.Operation;
 import entity.Peak;
 import entity.Scale;
 import entity.StirStep;
+import entity.StepStatus;
 import entity.Substances;
 import entity.UnknownSample;
 import entity.VacuumTap;
@@ -430,12 +431,52 @@ class UseItemInteractorTest {
     testTube.getMixture().mix(Mixture.FULL_MIX);
     assertFalse(StirStep.bringsDrugOut(testTube), "the drug is dissolved before the HCl");
 
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(9)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));         // on B1
+
     interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
 
-    assertEquals("No solid came out, so that stir doesn't count. Add the HCl first, then stir.",
+    assertEquals("No solid yet, so that stir doesn't count. Stir once the HCl is in.",
         error);                                           // says why the count didn't go up
     assertEquals(0, testTube.getStirCount());
     assertEquals(1, bench.snapshots);                     // it still stirred, and can be undone
+  }
+
+  @Test
+  void anUncountedStirOutsideB1SaysNothingAboutHcl() {
+    // A8: the aqueous layer in the test tube; telling them to add HCl in Task A would be wrong
+    bench.getVessel("testTube").getMixture().add(Substances.WATER, 3);
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(7)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+
+    interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
+
+    assertNull(error);
+  }
+
+  @Test
+  void anUncountedStirKeepsAMistakesHint() {
+    bench.getVessel("testTube").getMixture().add(Substances.WATER, 3);
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(9)),
+        List.of((lab, action) -> "Not that yet."), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+
+    interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
+
+    assertNull(error);                                    // the mistake's hint stays on screen
+    assertEquals(StepStatus.MISTAKE, bench.lab.status());
+  }
+
+  @Test
+  void anUncountedStirKeepsTheSaveWarning() {
+    bench.getVessel("testTube").getMixture().add(Substances.WATER, 3);
+    bench.lab = new Lab(List.of(Lab3Definition.steps().get(9)), bench.getBench(),
+        new UnknownSample('A', ApiType.ASPIRIN));
+    bench.diskFull = true;
+
+    interactor.execute(new UseItemInputData("testTube", Operation.STIR, ""));
+
+    assertEquals("Done, but your progress couldn't be saved.", error);
   }
 
   @Test
