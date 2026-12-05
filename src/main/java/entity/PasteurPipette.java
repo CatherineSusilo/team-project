@@ -32,6 +32,17 @@ public class PasteurPipette extends Vessel {
     return clean;
   }
 
+  /**
+   * Whether it's untouched: empty, clean, never mixing a tube and never used to draw water or
+   * ether.
+   *
+   * @return true if it's untouched
+   */
+  @Override
+  public boolean isUnused() {
+    return super.isUnused() && clean && mixingTubeId == null && !drewWater && !drewEther;
+  }
+
   /** Marks it used, in a step before any that needs a new pipette. */
   public void markUsed() {
     markUsed(0);

@@ -33,6 +33,16 @@ public class BuchnerFunnel extends Vessel {
     hasPaper = true;
   }
 
+  /**
+   * Whether it's untouched: an empty funnel with no paper, never rinsed or dried.
+   *
+   * @return true if it's untouched
+   */
+  @Override
+  public boolean isUnused() {
+    return super.isUnused() && !hasPaper && rinses == 0 && !dry;
+  }
+
   public int getRinses() {
     return rinses;
   }

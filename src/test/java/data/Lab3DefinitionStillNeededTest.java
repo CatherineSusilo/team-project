@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.ApiType;
+import entity.BuchnerFunnel;
+import entity.IceBath;
 import entity.ItemFactory;
 import entity.ItemTemplates;
 import entity.Lab;
@@ -11,6 +13,7 @@ import entity.LabItem;
 import entity.PasteurPipette;
 import entity.UnknownSample;
 import entity.Vec2;
+import entity.Vessel;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +63,83 @@ class Lab3DefinitionStillNeededTest {
     // A2's tray has test tubes, but a new one wouldn't have the "aqueous" label, so putting the
     // labelled one away would undo A2
     assertTrue(needs(on(A2), "test_tube-1"));
+  }
+
+  @Test
+  void anUntouchedSpareCanGo() {
+    // a second test tube dragged out by mistake in A3: it would otherwise stay until B3, and
+    // could be the one A8 checks instead of the one with the aqueous layer
+    Lab lab = on(A3);
+    Vessel used = (Vessel) lab.getBench().getItem("test_tube-1");
+    used.setLabel("aqueous");
+    lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find("test_tube")
+        .orElseThrow(), lab.getBench().nextId("test_tube")), new Vec2(50, 50));
+
+    assertFalse(needs(lab, "test_tube-2"));            // the spare can go
+    assertTrue(needs(lab, "test_tube-1"));             // the labelled one stays
+  }
+
+  @Test
+  void theLastOneStaysEvenUntouched() {
+    assertTrue(needs(on(A3), "test_tube-1"));          // no later tray offers another
+  }
+
+  @Test
+  void bothCylindersStay() {
+    Lab lab = on(A3);
+    lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find("cylinder")
+        .orElseThrow(), lab.getBench().nextId("cylinder")), new Vec2(50, 50));
+    assertTrue(needs(lab, "cylinder-2"));              // water and ether each need one
+
+    lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find("cylinder")
+        .orElseThrow(), lab.getBench().nextId("cylinder")), new Vec2(50, 50));
+    assertFalse(needs(lab, "cylinder-3"));             // a third is a spare
+  }
+
+  @Test
+  void aUsedIceBathIsNoSpare() {
+    Lab lab = on(B1);
+    for (int i = 0; i < 2; i++) {
+      lab.getBench().addItem(new IceBath(lab.getBench().nextId("ice_bath"), new Vec2(50, 50)),
+          new Vec2(50, 50));
+    }
+    IceBath used = (IceBath) lab.getBench().getItem("ice_bath-1");
+    used.immerse((Vessel) lab.getBench().getItem("test_tube-1"));
+    used.advance(10);                                  // B2's minutes
+    used.release("test_tube-1");                       // taken out, but the minutes stay
+
+    assertTrue(needs(lab, "ice_bath-1"));
+    assertFalse(needs(lab, "ice_bath-2"));             // never used, so it can go
+  }
+
+  @Test
+  void aBathThatOnlyHadATubeDippedInIsStillASpare() {
+    Lab lab = on(B1);
+    for (int i = 0; i < 2; i++) {
+      lab.getBench().addItem(new IceBath(lab.getBench().nextId("ice_bath"), new Vec2(50, 50)),
+          new Vec2(50, 50));
+    }
+    IceBath dipped = (IceBath) lab.getBench().getItem("ice_bath-2");
+    dipped.immerse((Vessel) lab.getBench().getItem("test_tube-1"));
+    dipped.release("test_tube-1");                     // no time passed; the tube keeps "cold"
+
+    assertFalse(needs(lab, "ice_bath-2"));
+  }
+
+  @Test
+  void anUntouchedSpareOfTheFiltrationSetOrWatchGlassCanGo() {
+    Lab lab = on(B1);
+    for (String template : List.of("funnel", "flask", "clamp_stand", "watch_glass")) {
+      for (int i = 0; i < 2; i++) {
+        lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find(template)
+            .orElseThrow(), lab.getBench().nextId(template)), new Vec2(50, 50));
+      }
+    }
+    for (String spare : List.of("funnel-2", "flask-2", "clamp_stand-2", "watch_glass-2")) {
+      assertFalse(needs(lab, spare), spare);
+    }
+    ((BuchnerFunnel) lab.getBench().getItem("funnel-2")).addPaper();
+    assertTrue(needs(lab, "funnel-2"));                // with paper in, it's no spare
   }
 
   @Test

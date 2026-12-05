@@ -41,6 +41,16 @@ public class FiltrationFlask extends Vessel {   // ItemType.FILTRATION_FLASK (25
     this.clamped = clamped;
   }
 
+  /**
+   * Whether it's untouched: empty, not clamped and with no funnel on it.
+   *
+   * @return true if it's untouched
+   */
+  @Override
+  public boolean isUnused() {
+    return super.isUnused() && !clamped && funnelId == null;
+  }
+
   public void placeFunnel(String funnelId) {
     this.funnelId = funnelId;
   }

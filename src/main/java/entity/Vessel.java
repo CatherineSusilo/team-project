@@ -126,4 +126,16 @@ public class Vessel extends LabItem {
   public void releaseHeld() {
     holdingId = null;
   }
+
+  /**
+   * Whether it's still as it came off the tray: empty, unlabelled, uncovered, never cooled or
+   * stirred, and holding nothing.
+   *
+   * @return true if it's untouched
+   */
+  @Override
+  public boolean isUnused() {
+    return mixture.getLayers().isEmpty() && label.isBlank() && !covered && !cold
+        && stirCount == 0 && holdingId == null;
+  }
 }

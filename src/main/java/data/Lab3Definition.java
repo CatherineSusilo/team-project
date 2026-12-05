@@ -81,13 +81,16 @@ public final class Lab3Definition {
 
   // The last step each item is used in (A1-A9 are steps 0-8, B1-B8 are 9-16). Until then it
   // can't be put away: no later tray offers it again, and a new one wouldn't have its progress
-  // (A2's label, B2's minutes in the ice bath). The conical tube until the A9 wash, the test
-  // tube until it's tipped onto the funnel (B3), the cylinders and ice bath until the cold
-  // rinses (B4), the stand and flask until the vacuum drying (B5), the funnel until the solid
-  // is scraped off it (B6), and the watch glass until the IR (B8).
+  // (A2's label, B2's minutes in the ice bath). Only an untouched spare can go (stillNeeded).
+  // The conical tube until the A9 wash, the test tube until it's tipped onto the funnel (B3),
+  // the cylinders and ice bath until the cold rinses (B4), the stand and flask until the vacuum
+  // drying (B5), the funnel until the solid is scraped off it (B6), and the watch glass until
+  // the IR (B8).
   private static final Map<String, Integer> LAST_NEEDED = Map.of("conical_tube", 8,
       "test_tube", 11, "cylinder", 12, "ice_bath", 12, "clamp_stand", 13, "flask", 13,
       "funnel", 14, "watch_glass", 16);
+  // How many of an item the steps need at once: both cylinders (water, ether), one of the rest.
+  private static final Map<String, Integer> NEEDED_AT_ONCE = Map.of("cylinder", 2);
   // A9: the mixing pipette is kept from A5 until the second wash is mixed.
   private static final int LAST_MIXING_STEP = 8;
 
@@ -97,7 +100,9 @@ public final class Lab3Definition {
   /**
    * Whether an item is still needed by this or a later step, so it can't be put away yet. That
    * holds even when the tray offers another one, since the new one wouldn't have the old one's
-   * progress (e.g. A2's "aqueous" label).
+   * progress (e.g. A2's "aqueous" label). An untouched spare can go, as long as enough of them
+   * stay: a second test tube dragged out by mistake would otherwise sit there until B3, and
+   * could even be the one a step checks.
    *
    * @param lab the lab, on its current step
    * @param item the item the student wants to put away
@@ -111,8 +116,13 @@ public final class Lab3Definition {
       String mixing = ((PasteurPipette) item).getMixingTubeId();
       return mixing != null && "conical_tube".equals(Bench.templateIdOf(mixing));
     }
-    Integer last = LAST_NEEDED.get(Bench.templateIdOf(item.getId()));
-    return last != null && step <= last;
+    String template = Bench.templateIdOf(item.getId());
+    Integer last = LAST_NEEDED.get(template);
+    if (last == null || step > last) {
+      return false;
+    }
+    return !item.isUnused()
+        || lab.getBench().countOf(template) <= NEEDED_AT_ONCE.getOrDefault(template, 1);
   }
 
   /**

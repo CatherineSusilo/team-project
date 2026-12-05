@@ -21,6 +21,11 @@ public class ClampStand extends LabItem {
     return flaskId;
   }
 
+  @Override
+  public boolean isUnused() {
+    return flaskId == null;
+  }
+
   /**
    * Clamps a flask to the stand.
    *

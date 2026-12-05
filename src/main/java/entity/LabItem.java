@@ -43,6 +43,17 @@ public abstract class LabItem {
   }
 
   /**
+   * Whether nothing has happened to this item since it came off the tray, so a spare of it can
+   * be put away without losing any progress. Glassware, the pipette, the funnel and flask, the
+   * clamp stand and the ice bath override this; for the rest it's always true.
+   *
+   * @return true if it's untouched
+   */
+  public boolean isUnused() {
+    return true;
+  }
+
+  /**
    * Whether another item is close enough to interact with this one.
    *
    * @param other the other item

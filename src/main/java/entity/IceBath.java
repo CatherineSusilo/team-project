@@ -60,6 +60,17 @@ public class IceBath extends LabItem {
   }
 
   /**
+   * Whether nothing has ever cooled in it. It keeps the minutes of what was taken out (B2's
+   * 10 minutes), so a bath that has been used isn't a spare.
+   *
+   * @return true if it's untouched
+   */
+  @Override
+  public boolean isUnused() {
+    return immersed.isEmpty() && minutesImmersed.isEmpty();
+  }
+
+  /**
    * How long something has been in the bath.
    *
    * @param id the tube or cylinder
