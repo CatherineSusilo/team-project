@@ -34,8 +34,8 @@ class ItemActionsTest {
   @Test
   void everythingOffersPutAwayLast() {
     // the RemoveItem use case alone decides what may go, and says why when it can't
-    for (String type : List.of("SCALE", "VACUUM_TAP", "MELTING_POINT_APP", "IR_SPECTROMETER",
-        "DROPPER", "SOLVENT_BOTTLE", "VIAL", "TEST_TUBE")) {
+    for (String type : List.of("SCALE", "BEAKER", "VACUUM_TAP", "MELTING_POINT_APP",
+        "IR_SPECTROMETER", "DROPPER", "SOLVENT_BOTTLE", "VIAL", "TEST_TUBE")) {
       List<String> operations = operations(type);
       assertEquals(ItemActions.PUT_AWAY, operations.get(operations.size() - 1), type);
     }

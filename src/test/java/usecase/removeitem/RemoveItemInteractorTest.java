@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data.InMemoryLabDataAccessObject;
 import data.Lab3Definition;
+import entity.Action;
 import entity.ApiType;
 import entity.Bench;
 import entity.BuchnerFunnel;
@@ -32,6 +33,7 @@ import entity.Vec2;
 import entity.Vessel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.function.BiPredicate;
 import org.junit.jupiter.api.Test;
 import usecase.LabDataAccessInterface;
@@ -200,20 +202,50 @@ class RemoveItemInteractorTest {
 
   @Test
   void aSpareTakenOutByMistakeCanGo() {
-    put(new Scale("scale-8", HERE));
-    put(new Scale("scale-9", HERE));                      // a second scale dragged out
+    put(new VacuumTap("vacuum_tap-8", HERE));
+    put(new VacuumTap("vacuum_tap-9", HERE));             // a second tap dragged out
     put(new StockBottle("water_bottle-8", ItemType.SOLVENT_BOTTLE, HERE, Substances.WATER));
     put(new StockBottle("water_bottle-9", ItemType.SOLVENT_BOTTLE, HERE, Substances.WATER));
 
-    putAway("scale-9");
+    putAway("vacuum_tap-9");
     putAway("water_bottle-9");
     assertNull(presenter.error);
-    assertFalse(onBench("scale-9"));
+    assertFalse(onBench("vacuum_tap-9"));
     assertFalse(onBench("water_bottle-9"));
 
-    putAway("scale-8");                                   // now the last one
+    putAway("vacuum_tap-8");                              // now the last one
     assertEquals("That stays in the fume hood.", presenter.error);
-    assertTrue(onBench("scale-8"));
+    assertTrue(onBench("vacuum_tap-8"));
+  }
+
+  @Test
+  void aSpareScaleOrAnEmptyBeakerCanGo() {
+    put(new Scale("scale-8", HERE));
+    put(new Scale("scale-9", HERE));                      // a second scale dragged out
+    put(new Vessel("beaker-9", ItemType.BEAKER, HERE, 50, 25));
+
+    putAway("scale-9");
+    putAway("beaker-9");
+
+    assertNull(presenter.error);
+    assertFalse(onBench("scale-9"));
+    assertFalse(onBench("beaker-9"));
+  }
+
+  @Test
+  void nothingGoesWhileAMistakeStands() {
+    // e.g. "use one pipette per solvent": putting the pipette away wouldn't clear it, Undo does
+    Lab lab = dataAccess.getLab();
+    lab.attachRules(List.of((l, action) -> "Use one pipette per solvent."));
+    lab.record(Action.spawn("pipette-9"));
+    put(new PasteurPipette("pipette-9", HERE));
+
+    putAway("pipette-9");
+
+    // the mistake's own hint is kept, so the student still knows how to fix it
+    assertEquals("Undo your mistake first. Use one pipette per solvent.", presenter.error);
+    assertTrue(onBench("pipette-9"));
+    assertEquals(0, dataAccess.snapshots);
   }
 
   @Test
@@ -240,7 +272,7 @@ class RemoveItemInteractorTest {
 
   @Test
   void aHolderInUseStays() {
-    // B2: a tube cooling in the ice bath; A4: the tared tube in its beaker on the scale
+    // B2: a tube cooling in the ice bath; A4: the tube in its beaker on the scale
     IceBath bath = put(new IceBath("ice_bath-9", HERE));
     bath.immerse(put(new Vessel("test_tube-9", ItemType.TEST_TUBE, HERE, 15, 8)));
     put(new Scale("scale-8", HERE));
@@ -250,12 +282,15 @@ class RemoveItemInteractorTest {
     beaker.hold("conical_tube-9");
     scale.place("beaker-9");
 
-    for (String id : new String[] {"ice_bath-9", "beaker-9", "scale-9"}) {
+    for (String id : new String[] {"ice_bath-9", "beaker-9"}) {
       presenter.error = null;
       putAway(id);
       assertEquals("Take out what's in it first.", presenter.error, id);
       assertTrue(onBench(id), id);
     }
+    putAway("scale-9");
+    assertEquals("Take off what's on it first.", presenter.error);
+    assertTrue(onBench("scale-9"));
     assertEquals(0, dataAccess.snapshots);
   }
 
@@ -312,17 +347,19 @@ class RemoveItemInteractorTest {
 
   @Test
   void theScaleAndBeakerLetGoOfIt() {
-    // A4: the empty tube sits in a beaker on the scale; putting them away mustn't leave the
-    // scale weighing a missing item or the beaker holding one
+    // putting a tube away mustn't leave the scale weighing a missing item or the beaker
+    // holding one
     Scale scale = put(new Scale("scale-9", HERE));
     Vessel beaker = put(new Vessel("beaker-9", ItemType.BEAKER, HERE, 50, 25));
     put(new Vessel("conical_tube-9", ItemType.CONICAL_TUBE, HERE, 15, 6));
+    put(new Vessel("test_tube-9", ItemType.TEST_TUBE, HERE, 15, 8));
     beaker.hold("conical_tube-9");
-    scale.place("beaker-9");
+    scale.place("test_tube-9");
 
     putAway("conical_tube-9");
+    putAway("test_tube-9");
+
     assertNull(beaker.getHoldingId());
-    putAway("beaker-9");
     assertNull(scale.getPlacedId());
   }
 

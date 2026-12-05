@@ -9,6 +9,7 @@ import entity.ItemType;
 import entity.Lab;
 import entity.LabItem;
 import entity.Scale;
+import entity.StepStatus;
 import entity.Vessel;
 import java.io.UncheckedIOException;
 import java.util.Set;
@@ -19,10 +20,11 @@ import usecase.LabStateMapper;
 /**
  * Puts an item away, off the bench, so the fume hood doesn't fill up (the lab manual's B5 tip:
  * "clean up any glassware you no longer need"). Whatever is in it is thrown out with it, as
- * when glassware is cleaned. It is refused for the unknown's vial, for the last of each piece
- * of equipment or reagent bottle, for anything holding something or set up with other
- * equipment, and for anything a later step still needs. This is the only place these rules
- * live: the right-click menu offers "Put away" on every item and shows the reason it's refused.
+ * when glassware is cleaned. It is refused while a mistake is standing, for the unknown's vial,
+ * for the last of each piece of equipment or reagent bottle, for anything holding something or
+ * set up with other equipment, and for anything a later step still needs. This is the only
+ * place these rules live: the right-click menu offers "Put away" on every item and shows the
+ * reason it's refused.
  * Undo brings the item back. Putting something away isn't a lab action, so it is not recorded
  * and can't set a mistake or finish a step.
  */
@@ -61,7 +63,11 @@ public class RemoveItemInteractor implements RemoveItemInputBoundary {
     Lab lab = dataAccess.getLab();
     Bench bench = lab.getBench();
     LabItem item = bench.getItem(in.getItemId());
-    String refusal = whyItStays(bench, item);
+    // a standing mistake is cleared by Undo; putting the item behind it away wouldn't clear it,
+    // and would add an undo point in front of the mistake
+    // (the mistake's own hint is kept, e.g. "Press Undo once for each extra drop")
+    String refusal = lab.status() == StepStatus.MISTAKE
+        ? "Undo your mistake first. " + lab.message() : whyItStays(bench, item);
     if (refusal == null && stillNeeded.test(lab, item)) {
       refusal = "You'll still need that.";
     }
@@ -113,21 +119,20 @@ public class RemoveItemInteractor implements RemoveItemInputBoundary {
     if (isSetUp(bench, item)) {
       return "That's part of the filtration setup. Take it apart first.";
     }
+    if (item instanceof Scale && ((Scale) item).getPlacedId() != null) {
+      return "Take off what's on it first.";
+    }
     if (holdsSomething(item)) {
       return "Take out what's in it first.";
     }
     return null;
   }
 
-  // In use as a holder: the ice bath with a tube or cylinder cooling in it (B2), a beaker
-  // holding the tube (A4), or the scale with something on it. Putting it away would lose the
-  // cooling minutes or the weighing.
+  // In use as a holder: the ice bath with a tube or cylinder cooling in it (B2), or a beaker
+  // holding the tube (A4). Putting it away would lose the cooling minutes or the weighing.
   private static boolean holdsSomething(LabItem item) {
     if (item instanceof IceBath) {
       return ((IceBath) item).holdsAnything();
-    }
-    if (item instanceof Scale) {
-      return ((Scale) item).getPlacedId() != null;
     }
     return item instanceof Vessel && ((Vessel) item).getHoldingId() != null;
   }
