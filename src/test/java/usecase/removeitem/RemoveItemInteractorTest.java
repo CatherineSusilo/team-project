@@ -165,43 +165,32 @@ class RemoveItemInteractorTest {
   }
 
   @Test
-  void anythingStillHoldingSomethingMustBeEmptiedFirst() {
+  void whatsInItIsThrownOutWithIt() {
+    // there's no waste container, so putting used glassware away is how it's cleaned up
     Vessel tube = put(new Vessel("test_tube-9", ItemType.TEST_TUBE, HERE, 15, 8));
     tube.getMixture().add(Substances.WATER, 2);
     PasteurPipette pipette = put(new PasteurPipette("pipette-9", HERE));
     pipette.getMixture().add(Substances.ETHER, 0.5);
 
     putAway("test_tube-9");
-    assertEquals("Empty it first.", presenter.error);
     putAway("pipette-9");
-    assertEquals("Empty it first.", presenter.error);
 
-    assertTrue(onBench("test_tube-9"));
-    assertTrue(onBench("pipette-9"));
-    assertEquals(0, dataAccess.snapshots);              // nothing changed, so nothing to undo
-    assertEquals(0, dataAccess.saves);
+    assertNull(presenter.error);
+    assertFalse(onBench("test_tube-9"));
+    assertFalse(onBench("pipette-9"));
   }
 
   @Test
-  void justPowderCountsAsSomethingInIt() {
-    Vessel glass = put(new Vessel("watch_glass-9", ItemType.WATCH_GLASS, HERE, 10, 20));
-    glass.getMixture().add(Substances.ASPIRIN, 0.150);
-
-    putAway("watch_glass-9");
-
-    assertEquals("Empty it first.", presenter.error);
-    assertTrue(onBench("watch_glass-9"));
-  }
-
-  @Test
-  void theFumeHoodsOwnEquipmentStays() {
+  void theLastOfEachPieceOfEquipmentStays() {
     put(new Scale("scale-9", HERE));
     put(new VacuumTap("vacuum_tap-9", HERE));
     put(new MeltingPointApp("melting_point_app-9", HERE));
     put(new IrSpectrometer("ir_spectrometer-9", HERE));
+    put(new StockBottle("hcl_bottle-9", ItemType.DROPPER, HERE, Substances.HCL));
+    put(new StockBottle("ether_bottle-9", ItemType.SOLVENT_BOTTLE, HERE, Substances.ETHER));
 
     for (String id : new String[] {"scale-9", "vacuum_tap-9", "melting_point_app-9",
-        "ir_spectrometer-9"}) {
+        "ir_spectrometer-9", "hcl_bottle-9", "ether_bottle-9"}) {
       presenter.error = null;
       putAway(id);
       assertEquals("That stays in the fume hood.", presenter.error, id);
@@ -210,18 +199,73 @@ class RemoveItemInteractorTest {
   }
 
   @Test
-  void theReagentBottlesAndTheUnknownStay() {
+  void aSpareTakenOutByMistakeCanGo() {
+    put(new Scale("scale-8", HERE));
+    put(new Scale("scale-9", HERE));                      // a second scale dragged out
+    put(new StockBottle("water_bottle-8", ItemType.SOLVENT_BOTTLE, HERE, Substances.WATER));
+    put(new StockBottle("water_bottle-9", ItemType.SOLVENT_BOTTLE, HERE, Substances.WATER));
+
+    putAway("scale-9");
+    putAway("water_bottle-9");
+    assertNull(presenter.error);
+    assertFalse(onBench("scale-9"));
+    assertFalse(onBench("water_bottle-9"));
+
+    putAway("scale-8");                                   // now the last one
+    assertEquals("That stays in the fume hood.", presenter.error);
+    assertTrue(onBench("scale-8"));
+  }
+
+  @Test
+  void aSpareOfADifferentBottleDoesNotCount() {
+    // HCl and NaOH are both droppers, but an NaOH bottle is no spare for the HCl
     put(new StockBottle("hcl_bottle-9", ItemType.DROPPER, HERE, Substances.HCL));
-    put(new StockBottle("ether_bottle-9", ItemType.SOLVENT_BOTTLE, HERE, Substances.ETHER));
+    put(new StockBottle("naoh_bottle-9", ItemType.DROPPER, HERE, Substances.NAOH));
+
+    putAway("hcl_bottle-9");
+
+    assertEquals("That stays in the fume hood.", presenter.error);
+  }
+
+  @Test
+  void theUnknownAlwaysStays() {
     put(new TemplateItem("unknown_vial-9", ItemTemplates.find("unknown_vial").orElseThrow(),
         HERE));
 
-    for (String id : new String[] {"hcl_bottle-9", "ether_bottle-9", "unknown_vial-9"}) {
+    putAway("unknown_vial-9");
+
+    assertEquals("That's your unknown. It stays in the fume hood.", presenter.error);
+    assertTrue(onBench("unknown_vial-9"));
+  }
+
+  @Test
+  void aHolderInUseStays() {
+    // B2: a tube cooling in the ice bath; A4: the tared tube in its beaker on the scale
+    IceBath bath = put(new IceBath("ice_bath-9", HERE));
+    bath.immerse(put(new Vessel("test_tube-9", ItemType.TEST_TUBE, HERE, 15, 8)));
+    put(new Scale("scale-8", HERE));
+    Scale scale = put(new Scale("scale-9", HERE));        // a spare, so only "in use" stops it
+    Vessel beaker = put(new Vessel("beaker-9", ItemType.BEAKER, HERE, 50, 25));
+    put(new Vessel("conical_tube-9", ItemType.CONICAL_TUBE, HERE, 15, 6));
+    beaker.hold("conical_tube-9");
+    scale.place("beaker-9");
+
+    for (String id : new String[] {"ice_bath-9", "beaker-9", "scale-9"}) {
       presenter.error = null;
       putAway(id);
-      assertEquals("That stays in the fume hood.", presenter.error, id);
+      assertEquals("Take out what's in it first.", presenter.error, id);
       assertTrue(onBench(id), id);
     }
+    assertEquals(0, dataAccess.snapshots);
+  }
+
+  @Test
+  void anEmptyIceBathCanGo() {
+    put(new IceBath("ice_bath-9", HERE));
+
+    putAway("ice_bath-9");
+
+    assertNull(presenter.error);
   }
 
   @Test

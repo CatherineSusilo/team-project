@@ -24,17 +24,20 @@ class ItemActionsTest {
   @Test
   void eachApparatusOffersItsOwnActions() {
     assertEquals(List.of("LABEL", "STIR", ItemActions.PUT_AWAY), operations("TEST_TUBE"));
-    assertEquals(List.of("TARE"), operations("SCALE"));
+    assertEquals(List.of("TARE", ItemActions.PUT_AWAY), operations("SCALE"));
     assertEquals(List.of("ADD_PAPER", ItemActions.PUT_AWAY), operations("BUCHNER_FUNNEL"));
-    assertEquals(List.of("VACUUM_ON", "VACUUM_OFF"), operations("VACUUM_TAP"));
+    assertEquals(List.of("VACUUM_ON", "VACUUM_OFF", ItemActions.PUT_AWAY),
+        operations("VACUUM_TAP"));
     assertEquals(List.of(ItemActions.PUT_AWAY), operations("PIPETTE"));
   }
 
   @Test
-  void theFumeHoodsEquipmentReagentsAndUnknownCantBePutAway() {
-    for (String fixed : List.of("SCALE", "VACUUM_TAP", "MELTING_POINT_APP", "IR_SPECTROMETER",
-        "DROPPER", "SOLVENT_BOTTLE", "VIAL")) {
-      assertFalse(operations(fixed).contains(ItemActions.PUT_AWAY), fixed);
+  void everythingOffersPutAwayLast() {
+    // the RemoveItem use case alone decides what may go, and says why when it can't
+    for (String type : List.of("SCALE", "VACUUM_TAP", "MELTING_POINT_APP", "IR_SPECTROMETER",
+        "DROPPER", "SOLVENT_BOTTLE", "VIAL", "TEST_TUBE")) {
+      List<String> operations = operations(type);
+      assertEquals(ItemActions.PUT_AWAY, operations.get(operations.size() - 1), type);
     }
   }
 
@@ -46,7 +49,8 @@ class ItemActionsTest {
 
   @Test
   void theMeltingPointAppOffersTheDrugPickerAndTakesSamples() {
-    assertEquals(List.of(ItemActions.GUESS), operations("MELTING_POINT_APP"));   // not put away
+    assertEquals(List.of(ItemActions.GUESS, ItemActions.PUT_AWAY),
+        operations("MELTING_POINT_APP"));
     assertTrue(ItemActions.isSample(new ItemState("watch_glass-1", "WATCH_GLASS", "", 0, 0)));
     assertFalse(ItemActions.isSample(new ItemState("scale-1", "SCALE", "", 0, 0)));
   }

@@ -56,8 +56,10 @@ class Lab3DefinitionStillNeededTest {
   }
 
   @Test
-  void anItemTheTrayOffersCanGoSinceAnotherCanBeTaken() {
-    assertFalse(needs(on(A2), "test_tube-1"));         // A2's tray has test tubes
+  void itStaysEvenWhenTheTrayOffersANewOne() {
+    // A2's tray has test tubes, but a new one wouldn't have the "aqueous" label, so putting the
+    // labelled one away would undo A2
+    assertTrue(needs(on(A2), "test_tube-1"));
   }
 
   @Test
@@ -90,5 +92,9 @@ class Lab3DefinitionStillNeededTest {
   @Test
   void anyOtherPipetteCanGo() {
     assertFalse(needs(on(A6), "pipette-1"));           // never mixed anything
+
+    Lab lab = on(A6);
+    ((PasteurPipette) lab.getBench().getItem("pipette-1")).markMixing("test_tube-1", 4);
+    assertFalse(needs(lab, "pipette-1"));              // it pumped the test tube, not the conical
   }
 }

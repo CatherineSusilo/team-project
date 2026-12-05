@@ -18,21 +18,23 @@ import usecase.LabStateMapper;
 
 /**
  * Puts an item away, off the bench, so the fume hood doesn't fill up (the lab manual's B5 tip:
- * "clean up any glassware you no longer need"). Only empty, loose items go: the fume hood's
- * equipment, the reagent bottles and the unknown stay, and anything still holding something,
- * set up with other equipment, or still needed by a later step is refused.
+ * "clean up any glassware you no longer need"). Whatever is in it is thrown out with it, as
+ * when glassware is cleaned. It is refused for the unknown's vial, for the last of each piece
+ * of equipment or reagent bottle, for anything holding something or set up with other
+ * equipment, and for anything a later step still needs. This is the only place these rules
+ * live: the right-click menu offers "Put away" on every item and shows the reason it's refused.
  * Undo brings the item back. Putting something away isn't a lab action, so it is not recorded
  * and can't set a mistake or finish a step.
  */
 public class RemoveItemInteractor implements RemoveItemInputBoundary {
 
   /**
-   * What is never put away: the fume hood's own equipment, the reagent bottles (HCl, NaOH,
-   * water, ether) and the unknown sample's vial.
+   * Equipment and reagent bottles: the student takes these from the tray, so a spare one can be
+   * put away, but the last of each stays on the bench.
    */
-  private static final Set<ItemType> FIXED = Set.of(ItemType.SCALE, ItemType.VACUUM_TAP,
+  private static final Set<ItemType> KEEP_ONE = Set.of(ItemType.SCALE, ItemType.VACUUM_TAP,
       ItemType.MELTING_POINT_APP, ItemType.IR_SPECTROMETER, ItemType.DROPPER,
-      ItemType.SOLVENT_BOTTLE, ItemType.VIAL);
+      ItemType.SOLVENT_BOTTLE);
 
   private final LabDataAccessInterface dataAccess;
   private final RemoveItemOutputBoundary presenter;
@@ -45,7 +47,7 @@ public class RemoveItemInteractor implements RemoveItemInputBoundary {
    * @param presenter receives the result
    * @param stillNeeded whether the lab still needs an item in this or a later step (from the
    *     lab's definition, e.g. Lab 3's test tube until B3), so putting it away would leave the
-   *     student stuck
+   *     student stuck or undo their progress
    */
   public RemoveItemInteractor(LabDataAccessInterface dataAccess,
       RemoveItemOutputBoundary presenter, BiPredicate<Lab, LabItem> stillNeeded) {
@@ -69,7 +71,7 @@ public class RemoveItemInteractor implements RemoveItemInputBoundary {
     }
     dataAccess.pushSnapshot();                    // before changing anything, so Undo can go back
     letGo(bench, item.getId());
-    bench.removeItem(item.getId());
+    bench.removeItem(item.getId());               // what's in it goes with it
     presenter.prepareSuccessView(new RemoveItemOutputData(LabStateMapper.from(lab)));
     try {
       dataAccess.saveLab(lab);
@@ -101,16 +103,33 @@ public class RemoveItemInteractor implements RemoveItemInputBoundary {
     if (item == null) {
       return "That isn't on the bench.";
     }
-    if (FIXED.contains(item.getType())) {
+    if (item.getType() == ItemType.VIAL) {
+      return "That's your unknown. It stays in the fume hood.";
+    }
+    if (KEEP_ONE.contains(item.getType())
+        && bench.countOf(Bench.templateIdOf(item.getId())) <= 1) {
       return "That stays in the fume hood.";
     }
     if (isSetUp(bench, item)) {
       return "That's part of the filtration setup. Take it apart first.";
     }
-    if (item instanceof Vessel && !((Vessel) item).getMixture().getLayers().isEmpty()) {
-      return "Empty it first.";
+    if (holdsSomething(item)) {
+      return "Take out what's in it first.";
     }
     return null;
+  }
+
+  // In use as a holder: the ice bath with a tube or cylinder cooling in it (B2), a beaker
+  // holding the tube (A4), or the scale with something on it. Putting it away would lose the
+  // cooling minutes or the weighing.
+  private static boolean holdsSomething(LabItem item) {
+    if (item instanceof IceBath) {
+      return ((IceBath) item).holdsAnything();
+    }
+    if (item instanceof Scale) {
+      return ((Scale) item).getPlacedId() != null;
+    }
+    return item instanceof Vessel && ((Vessel) item).getHoldingId() != null;
   }
 
   // Part of the filtration setup: a stand holding the flask, a flask on the stand or with the

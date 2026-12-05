@@ -80,10 +80,11 @@ public final class Lab3Definition {
   public static final int B1_STIRS = 5;
 
   // The last step each item is used in (A1-A9 are steps 0-8, B1-B8 are 9-16). Until then it
-  // can't be put away, as no later tray offers it again: the conical tube until the A9 wash,
-  // the test tube until it's tipped onto the funnel (B3), the cylinders and ice bath until the
-  // cold rinses (B4), the stand and flask until the vacuum drying (B5), the funnel until the
-  // solid is scraped off it (B6), and the watch glass until the IR (B8).
+  // can't be put away: no later tray offers it again, and a new one wouldn't have its progress
+  // (A2's label, B2's minutes in the ice bath). The conical tube until the A9 wash, the test
+  // tube until it's tipped onto the funnel (B3), the cylinders and ice bath until the cold
+  // rinses (B4), the stand and flask until the vacuum drying (B5), the funnel until the solid
+  // is scraped off it (B6), and the watch glass until the IR (B8).
   private static final Map<String, Integer> LAST_NEEDED = Map.of("conical_tube", 8,
       "test_tube", 11, "cylinder", 12, "ice_bath", 12, "clamp_stand", 13, "flask", 13,
       "funnel", 14, "watch_glass", 16);
@@ -94,8 +95,9 @@ public final class Lab3Definition {
   }
 
   /**
-   * Whether an item is still needed by this or a later step, so it can't be put away yet. An
-   * item the current step's tray offers can go, since another can be taken out again.
+   * Whether an item is still needed by this or a later step, so it can't be put away yet. That
+   * holds even when the tray offers another one, since the new one wouldn't have the old one's
+   * progress (e.g. A2's "aqueous" label).
    *
    * @param lab the lab, on its current step
    * @param item the item the student wants to put away
@@ -103,14 +105,14 @@ public final class Lab3Definition {
    */
   public static boolean stillNeeded(Lab lab, LabItem item) {
     int step = lab.getCurrentIndex();
-    if (item instanceof PasteurPipette && ((PasteurPipette) item).getMixingTubeId() != null
-        && step <= LAST_MIXING_STEP) {
-      return true;                     // only this pipette may mix the tube (A5-A9)
+    if (item instanceof PasteurPipette && step <= LAST_MIXING_STEP) {
+      // only the conical tube's mixing pipette may mix it again (A5-A9); one that pumped some
+      // other tube can go
+      String mixing = ((PasteurPipette) item).getMixingTubeId();
+      return mixing != null && "conical_tube".equals(Bench.templateIdOf(mixing));
     }
-    String template = Bench.templateIdOf(item.getId());
-    Integer last = LAST_NEEDED.get(template);
-    return last != null && step <= last
-        && !lab.currentStep().getTrayTemplates().contains(template);
+    Integer last = LAST_NEEDED.get(Bench.templateIdOf(item.getId()));
+    return last != null && step <= last;
   }
 
   /**

@@ -51,6 +51,15 @@ public class IceBath extends LabItem {
   }
 
   /**
+   * Whether anything is cooling in the bath now.
+   *
+   * @return true if a tube or cylinder is in it
+   */
+  public boolean holdsAnything() {
+    return !immersed.isEmpty();
+  }
+
+  /**
    * How long something has been in the bath.
    *
    * @param id the tube or cylinder
