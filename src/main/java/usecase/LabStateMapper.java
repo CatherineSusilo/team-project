@@ -1,5 +1,6 @@
 package usecase;
 
+import entity.BuchnerFunnel;
 import entity.Lab;
 import entity.LabItem;
 import entity.LabRecord;
@@ -15,6 +16,7 @@ import entity.Substance;
 import entity.Substances;
 import entity.TemplateItem;
 import entity.UnknownSample;
+import entity.VacuumTap;
 import entity.Vessel;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +30,21 @@ import java.util.Map;
 public final class LabStateMapper {
 
   private LabStateMapper() {
+  }
+
+  // B2-B5: what the funnel shows: its filter paper, then the solid on it, wet until it has
+  // dried under the vacuum. "" without paper, so it says what's in it as usual.
+  private static String funnelDisplay(BuchnerFunnel funnel, boolean hasSolid) {
+    if (!funnel.hasPaper()) {
+      return "";
+    }
+    if (!hasSolid) {
+      return "filter paper";
+    }
+    if (funnel.isDry()) {
+      return "solid, dry";
+    }
+    return "solid, wet";
   }
 
   /**
@@ -67,8 +84,16 @@ public final class LabStateMapper {
           drops.put(reagent.getFormula(), (int) count);
         }
       }
+      if (item instanceof BuchnerFunnel) {
+        display = funnelDisplay((BuchnerFunnel) item, hasSolid);
+      }
     } else if (item instanceof Scale) {
       display = ((Scale) item).display(lab.getBench());
+    } else if (item instanceof VacuumTap) {
+      display = "off";                       // the screen shows the tap open or closed
+      if (((VacuumTap) item).isOn()) {
+        display = "on";
+      }
     } else if (item instanceof StockBottle) {
       substance = ((StockBottle) item).getSubstance().getFormula();    // e.g. "HCl"
     }

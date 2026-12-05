@@ -259,9 +259,9 @@ public final class Lab3Definition {
     steps.add(new MultiPartStep(steps.size(), "B6 Weigh the product",
         "Weigh the solid on the watch glass and describe how it looks in your notebook. The % "
             + "recovery will show here.",
-        "Drag the funnel onto the watch glass to scrape the solid off, then re-weigh the glass. "
-            + "If it's still on the scale, the reading updates.",
-        List.of(), false,
+        "Drag the spatula (or the funnel) onto the watch glass to scrape the solid off, then "
+            + "re-weigh the glass. If it's still on the scale, the reading updates.",
+        List.of("spatula"), false,
         List.of(new CheckStep(steps.size(), "", "", "", List.of(), false,
                 lab -> lab.getRecord().getFinalMassG() > lab.getRecord().getWatchGlassMassG(),
                 Lab3Definition::isBenchAction),

@@ -96,9 +96,15 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
       return;
     }
 
-    // B6: the spatula scrapes the solid off the funnel onto the watch glass
+    // B6: the spatula scrapes the solid off the funnel (onto itself, or straight onto the glass)
     if (typeOf(bench, in.getSourceId()) == ItemType.BUCHNER_FUNNEL) {
       scrape(lab, bench, in, target);
+      return;
+    }
+
+    // B6: the spatula puts the solid it scraped off onto the watch glass
+    if (typeOf(bench, in.getSourceId()) == ItemType.SPATULA) {
+      tipOff(lab, bench, in, target);
       return;
     }
 
@@ -269,7 +275,8 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
   // B6: all the solid comes off the funnel at once, whatever amount was asked for. Only after
   // B5: an empty funnel can't dry, and the recovery needs the empty glass's mass.
   private void scrape(Lab lab, Bench bench, TransferContentsInputData in, Mixture glass) {
-    if (typeOf(bench, in.getTargetId()) != ItemType.WATCH_GLASS) {
+    ItemType onto = typeOf(bench, in.getTargetId());
+    if (onto != ItemType.WATCH_GLASS && onto != ItemType.SPATULA) {
       presenter.prepareFailView("Scrape the solid onto the watch glass.");
       return;
     }
@@ -289,6 +296,24 @@ public class TransferContentsInteractor implements TransferContentsInputBoundary
     dataAccess.pushSnapshot();
     final double grams = drug(funnel.getMixture());
     glass.pour(funnel.getMixture());                 // leaves the funnel empty
+    finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), grams,
+        null, ""));
+  }
+
+  // B6: the solid on the spatula goes onto the watch glass, all of it at once.
+  private void tipOff(Lab lab, Bench bench, TransferContentsInputData in, Mixture glass) {
+    if (typeOf(bench, in.getTargetId()) != ItemType.WATCH_GLASS) {
+      presenter.prepareFailView("Put the solid on the watch glass.");
+      return;
+    }
+    Mixture spatula = mixtureOf(bench, in.getSourceId());
+    if (spatula == null || spatula.getLayers().isEmpty()) {
+      presenter.prepareFailView("Scrape the solid off the funnel with the spatula first.");
+      return;
+    }
+    dataAccess.pushSnapshot();
+    final double grams = drug(spatula);
+    glass.pour(spatula);                             // leaves the spatula clean
     finish(lab, new Action(ActionKind.MOVE_LIQUID, in.getSourceId(), in.getTargetId(), grams,
         null, ""));
   }

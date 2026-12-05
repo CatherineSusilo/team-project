@@ -162,6 +162,93 @@ class MoveItemInteractorTest {
     assertTrue(lab.getBench().getItem("conical_tube-1") != null);
   }
 
+  @Test
+  void aBeakerDroppedOnTopOfTheScaleGoesOnItAndSitsOnThePan() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "beaker", 100, 100);
+    put(lab, "scale", 700, 500);
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+
+    move(dataAccess, "beaker-1", 705, 410);   // dropped on top of the scale, not over its middle
+    assertEquals("beaker-1", scale.getPlacedId());
+    assertEquals(new Vec2(700, 420), lab.getBench().getItem("beaker-1").getPosition());
+  }
+
+  @Test
+  void aTubeDroppedOnTheBeakerSitsInItAndMovesWithIt() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "beaker", 500, 500);
+    put(lab, "conical_tube", 100, 100);
+    put(lab, "scale", 700, 500);
+
+    move(dataAccess, "conical_tube-1", 520, 470);
+    assertEquals(new Vec2(500, 485), lab.getBench().getItem("conical_tube-1").getPosition());
+
+    move(dataAccess, "beaker-1", 700, 430);    // the beaker onto the scale, with the tube in it
+    assertEquals(new Vec2(700, 405), lab.getBench().getItem("conical_tube-1").getPosition());
+    assertEquals("conical_tube-1",
+        ((Vessel) lab.getBench().getItem("beaker-1")).getHoldingId());
+    assertEquals("36.000",
+        ((Scale) lab.getBench().getItem("scale-1")).display(lab.getBench()));
+  }
+
+  @Test
+  void aBeakerDroppedFarFromTheScaleStaysWhereItWasLetGo() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "beaker", 100, 100);
+    put(lab, "scale", 700, 500);
+
+    move(dataAccess, "beaker-1", 300, 300);
+    assertNull(((Scale) lab.getBench().getItem("scale-1")).getPlacedId());
+    assertEquals(new Vec2(300, 300), lab.getBench().getItem("beaker-1").getPosition());
+  }
+
+  @Test
+  void theFlaskSnapsIntoTheClampAndTheFunnelOntoTheFlaskAndTheStandCarriesBoth() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "clamp_stand", 500, 300);
+    put(lab, "flask", 100, 100);
+    put(lab, "funnel", 100, 400);
+
+    move(dataAccess, "flask-1", 530, 320);
+    assertEquals(new Vec2(523, 328), lab.getBench().getItem("flask-1").getPosition());
+    move(dataAccess, "funnel-1", 530, 260);
+    assertEquals(new Vec2(523, 245), lab.getBench().getItem("funnel-1").getPosition());
+
+    move(dataAccess, "clamp_stand-1", 400, 300);
+    assertEquals(new Vec2(423, 328), lab.getBench().getItem("flask-1").getPosition());
+    assertEquals(new Vec2(423, 245), lab.getBench().getItem("funnel-1").getPosition());
+  }
+
+  @Test
+  void aTubeInTheIceBathSitsInTheNearestPlace() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "ice_bath", 300, 300);
+    put(lab, "test_tube", 100, 100);
+
+    move(dataAccess, "test_tube-1", 350, 290);
+    assertEquals(new Vec2(360, 281), lab.getBench().getItem("test_tube-1").getPosition());
+  }
+
+  @Test
+  void somethingDroppedByTheScaleDoesNotPushOffWhatIsOnIt() {
+    FakeDataAccess dataAccess = new FakeDataAccess();
+    Lab lab = dataAccess.getLab();
+    put(lab, "watch_glass", 100, 100);
+    put(lab, "funnel", 100, 300);
+    put(lab, "scale", 500, 500);
+    Scale scale = (Scale) lab.getBench().getItem("scale-1");
+
+    move(dataAccess, "watch_glass-1", 500, 470);
+    move(dataAccess, "funnel-1", 510, 440);
+    assertEquals("watch_glass-1", scale.getPlacedId());
+  }
+
   private static void spawn(Lab lab, String templateId, int x, int y) {
     String id = lab.getBench().nextId(templateId);
     lab.getBench().addItem(new ItemFactory().create(ItemTemplates.find(templateId)

@@ -231,6 +231,16 @@ class DragDropManager {
     if (transfer == null) {
       return false;
     }
+    if (ItemActions.isSpatula(source) && "BUCHNER_FUNNEL".equals(target.getType())) {
+      // B6: the spatula dropped on the funnel scrapes the solid off onto itself
+      send(targetId, sourceId, 1, "GRAMS");
+      return true;
+    }
+    if (ItemActions.isSpatula(source) && "WATCH_GLASS".equals(target.getType())) {
+      // B6: then dropped on the watch glass, it puts the solid there
+      send(sourceId, targetId, 1, "GRAMS");
+      return true;
+    }
     if ("BUCHNER_FUNNEL".equals(source.getType()) && "WATCH_GLASS".equals(target.getType())) {
       // B6: dropping the funnel on the watch glass scrapes all the solid off, so any amount
       // above 0 does

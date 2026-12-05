@@ -16,7 +16,7 @@ public final class ItemTemplates {
       new ItemTemplate("watch_glass", ItemType.WATCH_GLASS, null, 0, 20),
       new ItemTemplate("pipette", ItemType.PIPETTE, null, 2, 0),
       new ItemTemplate("stir_rod", ItemType.TOOL, null, 0, 0),
-      new ItemTemplate("spatula", ItemType.TOOL, null, 0, 0),
+      new ItemTemplate("spatula", ItemType.SPATULA, null, 0, 0),
       new ItemTemplate("naoh_bottle", ItemType.DROPPER, Substances.NAOH, 0, 0),
       new ItemTemplate("hcl_bottle", ItemType.DROPPER, Substances.HCL, 0, 0),
       new ItemTemplate("water_bottle", ItemType.SOLVENT_BOTTLE, Substances.WATER, 0, 0),

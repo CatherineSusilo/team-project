@@ -71,7 +71,8 @@ public final class LabJson {
       classes.put(type, TemplateItem.class);
     }
     for (ItemType type : List.of(ItemType.CONICAL_TUBE, ItemType.TEST_TUBE,
-        ItemType.GRADUATED_CYLINDER, ItemType.BEAKER, ItemType.WATCH_GLASS)) {
+        ItemType.GRADUATED_CYLINDER, ItemType.BEAKER, ItemType.WATCH_GLASS,
+        ItemType.SPATULA)) {
       classes.put(type, Vessel.class);
     }
     classes.put(ItemType.PIPETTE, PasteurPipette.class);
