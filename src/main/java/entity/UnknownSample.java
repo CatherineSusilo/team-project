@@ -30,6 +30,15 @@ public final class UnknownSample {
   }
 
   /**
+   * Which drug is in the unknown. The screen only shows it once the student has finished.
+   *
+   * @return the drug
+   */
+  public ApiType getApi() {
+    return api;
+  }
+
+  /**
    * Puts this sample's batch letter into text written for any student, e.g. "Label the conical
    * tube {batch}" becomes "Label the conical tube A".
    *

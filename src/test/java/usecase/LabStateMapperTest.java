@@ -256,4 +256,33 @@ class LabStateMapperTest {
     assertEquals(Lab3Definition.B1_STIRS, LabStateMapper.from(onB1).getStirGoal());
     assertEquals(0, LabStateMapper.from(lab()).getStirGoal());          // A1 doesn't stir
   }
+
+  @Test
+  void offersEveryPeakLabelOnceSoTheDropDownDoesNotGiveTheDrugAway() {
+    List<String> choices = LabStateMapper.from(lab()).getPeakLabelChoices();
+
+    assertEquals(List.of("C=C (aromatic)", "C=O (carboxylic acid)", "C=O (ester)", "N-H (amine)",
+        "O-H (carboxylic acid)"), choices);
+  }
+
+  @Test
+  void carriesTheBatchTheDrugAndTheGuessForTheEndScreen() {
+    Lab lab = lab();
+    lab.getRecord().setGuessCorrect(true);
+
+    LabStateData state = LabStateMapper.from(lab);
+
+    assertEquals('A', state.getBatch());
+    assertEquals("Aspirin", state.getApi());
+    assertTrue(state.isGuessCorrect());
+  }
+
+  @Test
+  void aLabWithNoUnknownHasNoBatchOrDrugToShow() {
+    LabStateData state = LabStateMapper.from(Lab3Definition.create(null));
+
+    assertEquals(' ', state.getBatch());
+    assertEquals("", state.getApi());
+    assertFalse(state.isGuessCorrect());
+  }
 }
