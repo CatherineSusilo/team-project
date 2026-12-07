@@ -7,6 +7,7 @@ import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UseItemController;
 import adapter.controller.WaitController;
+import adapter.viewmodel.ItemState;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -44,11 +45,13 @@ public class LabView extends JPanel implements PropertyChangeListener {
   private final EquipmentPanel tray;
   private final NavBar nav;
   private final CheckpointView checkpoint;
+  private final SpectrumPanel spectrum = new SpectrumPanel(this::labelPeak);
   private final CardLayout cards = new CardLayout();
   private final JPanel middle = new JPanel(cards);
   private boolean checkpointShowing;
   private Runnable onExit = () -> { };
   private Runnable onUndo = () -> { };
+  private UseItemController useItem;
 
   /**
    * Builds the lab screen.
@@ -114,6 +117,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
     hood.add(tray, BorderLayout.SOUTH);
 
     middle.add(hood, "hood");
+    middle.add(spectrum, "spectrum");
     if (checkpoint != null) {
       JScrollPane scroll = new JScrollPane(checkpoint);
       scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -163,6 +167,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
    * @param controller carries out an action on one item
    */
   public void setUseItem(UseItemController controller) {
+    this.useItem = controller;
     manager.enableUse(controller, new SwingTransferPrompts(() -> this));
   }
 
@@ -216,7 +221,26 @@ public class LabView extends JPanel implements PropertyChangeListener {
 
   private void showMiddle(boolean showCheckpoint) {
     checkpointShowing = showCheckpoint;
-    cards.show(middle, showCheckpoint ? "checkpoint" : "hood");
+    cards.show(middle, showCheckpoint ? "checkpoint" : benchCard());
+  }
+
+  // B8: once the sample is scanned its spectrum takes the place of the fume hood.
+  private String benchCard() {
+    boolean lastStep = viewModel.getStepIndex() == viewModel.getStepCount() - 1;
+    return lastStep && !viewModel.getPeaks().isEmpty() ? "spectrum" : "hood";
+  }
+
+  // The student picked a bond for a peak; the spectrometer judges it.
+  private void labelPeak(double wavenumber, String label) {
+    if (useItem == null) {
+      return;
+    }
+    for (ItemState item : viewModel.getItems()) {
+      if ("IR_SPECTROMETER".equals(item.getType())) {
+        useItem.execute(item.getId(), "LABEL_PEAK", String.format("%.0f", wavenumber), label);
+        return;
+      }
+    }
   }
 
   /**
@@ -245,6 +269,10 @@ public class LabView extends JPanel implements PropertyChangeListener {
     bench.showItems(viewModel.getItems());
     bench.showMeltingRange(viewModel.getMeltingRange());
     tray.showTray(viewModel.getTrayTemplates());
+    spectrum.showPeaks(viewModel.getPeaks(), viewModel.getPeakLabelChoices());
+    if (!checkpointShowing) {
+      cards.show(middle, benchCard());
+    }
     if (wait != null && viewModel.getWaitMinutes() > 0) {
       timer.start(viewModel.getWaitMinutes());
     } else {
