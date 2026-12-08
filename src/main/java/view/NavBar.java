@@ -21,6 +21,7 @@ class NavBar extends JPanel {
   private final JButton prev = Theme.linkButton("← Previous step", Color.DARK_GRAY);
   private final JButton exit = Theme.linkButton("Exit Module", LINK_BLUE);
   private final JButton undo = Theme.linkButton("Undo", Color.DARK_GRAY);
+  private final JButton skip = Theme.linkButton("Skip IR", Color.DARK_GRAY);
   private final JButton next = Theme.filledButton("Continue", Theme.GREEN, Theme.ON_GREEN);
 
   /**
@@ -49,6 +50,8 @@ class NavBar extends JPanel {
     left.add(exit);
     left.add(Box.createHorizontalStrut(16));
     left.add(undo);
+    left.add(Box.createHorizontalStrut(16));
+    left.add(skip);
     JPanel nextRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
     nextRow.setOpaque(false);
     nextRow.add(next);
@@ -70,6 +73,7 @@ class NavBar extends JPanel {
   void showLocks(boolean prevLocked, boolean nextLocked, int stepIndex, int stepCount) {
     prev.setEnabled(!prevLocked);
     prev.setVisible(!prevLocked);
+    skip.setVisible(stepIndex + 1 == stepCount);   // B8, the optional last step
     next.setEnabled(!nextLocked);
     next.setText(stepIndex + 1 < stepCount ? "Continue to Step " + (stepIndex + 2)
         : "Next Part →");
@@ -83,6 +87,10 @@ class NavBar extends JPanel {
 
   JButton getUndoButton() {
     return undo;
+  }
+
+  JButton getSkipButton() {
+    return skip;
   }
 
   JButton getExitButton() {

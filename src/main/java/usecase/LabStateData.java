@@ -26,6 +26,10 @@ public final class LabStateData {
   private final String percentRecovery; // e.g. "75.0%", "" until B6 weighs the product
   private final String recoveryWarning; // shown with the recovery when it's over 100%, or ""
   private final List<PeakData> peaks;   // B8: each peak and its chosen label, empty until scanned
+  private final List<String> peakLabelChoices;  // B8: the labels the peak drop-downs offer
+  private final char batch;             // the unknown's batch letter, shown on the End screen
+  private final String api;             // the drug in the unknown, named on the End screen
+  private final boolean guessCorrect;   // whether the student's guess of the drug was right
 
   /**
    * Creates the data.
@@ -47,12 +51,17 @@ public final class LabStateData {
    * @param percentRecovery how much of the unknown was recovered, e.g. "75.0%", or "" until B6
    * @param recoveryWarning a warning to show with the recovery, e.g. when it's over 100%, or ""
    * @param peaks the B8 IR peaks with the label the student gave each, or empty until scanned
+   * @param peakLabelChoices the labels a peak can be given, e.g. "C=O (ester)"
+   * @param batch the unknown's batch letter, or a space if the lab has no unknown
+   * @param api the name of the drug in the unknown, or "" if the lab has no unknown
+   * @param guessCorrect true if the student's guess of the drug was right
    */
   public LabStateData(int stepIndex, int stepCount, List<String> stepTitles, String title,
       String instruction, StepStatus status, String message, boolean nextLocked,
       boolean prevLocked, List<String> trayTemplates, List<ItemData> items,
       double waitMinutes, int stirGoal, String meltingRange, String percentRecovery,
-      String recoveryWarning, List<PeakData> peaks) {
+      String recoveryWarning, List<PeakData> peaks, List<String> peakLabelChoices,
+      char batch, String api, boolean guessCorrect) {
     this.stepIndex = stepIndex;
     this.stepCount = stepCount;
     this.stepTitles = List.copyOf(stepTitles);
@@ -70,6 +79,10 @@ public final class LabStateData {
     this.percentRecovery = percentRecovery;
     this.recoveryWarning = recoveryWarning;
     this.peaks = List.copyOf(peaks);
+    this.peakLabelChoices = List.copyOf(peakLabelChoices);
+    this.batch = batch;
+    this.api = api;
+    this.guessCorrect = guessCorrect;
   }
 
   public int getStepIndex() {
@@ -138,5 +151,21 @@ public final class LabStateData {
 
   public List<PeakData> getPeaks() {
     return peaks;
+  }
+
+  public List<String> getPeakLabelChoices() {
+    return peakLabelChoices;
+  }
+
+  public char getBatch() {
+    return batch;
+  }
+
+  public String getApi() {
+    return api;
+  }
+
+  public boolean isGuessCorrect() {
+    return guessCorrect;
   }
 }

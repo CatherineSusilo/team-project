@@ -7,6 +7,7 @@ import adapter.controller.SpawnItemController;
 import adapter.controller.TransferContentsController;
 import adapter.controller.UseItemController;
 import adapter.controller.WaitController;
+import adapter.viewmodel.ItemState;
 import adapter.viewmodel.LabViewModel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -44,11 +45,18 @@ public class LabView extends JPanel implements PropertyChangeListener {
   private final EquipmentPanel tray;
   private final NavBar nav;
   private final CheckpointView checkpoint;
+  private final SpectrumPanel spectrum = new SpectrumPanel(this::labelPeak);
+  private final EndOfModuleView endOfModule = new EndOfModuleView(() -> {
+    leaveCheckpoint();
+    this.onExit.run();
+  });
   private final CardLayout cards = new CardLayout();
   private final JPanel middle = new JPanel(cards);
   private boolean checkpointShowing;
+  private boolean endShowing;
   private Runnable onExit = () -> { };
   private Runnable onUndo = () -> { };
+  private UseItemController useItem;
 
   /**
    * Builds the lab screen.
@@ -93,6 +101,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
       leaveCheckpoint();
       onUndo.run();
     });
+    nav.getSkipButton().addActionListener(event -> skipIr());
 
     JPanel manual = new JPanel(new BorderLayout());
     manual.setBackground(new Color(0xFBFBFB));
@@ -114,6 +123,8 @@ public class LabView extends JPanel implements PropertyChangeListener {
     hood.add(tray, BorderLayout.SOUTH);
 
     middle.add(hood, "hood");
+    middle.add(spectrum, "spectrum");
+    middle.add(endOfModule, "end");
     if (checkpoint != null) {
       JScrollPane scroll = new JScrollPane(checkpoint);
       scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -163,6 +174,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
    * @param controller carries out an action on one item
    */
   public void setUseItem(UseItemController controller) {
+    this.useItem = controller;
     manager.enableUse(controller, new SwingTransferPrompts(() -> this));
   }
 
@@ -192,7 +204,7 @@ public class LabView extends JPanel implements PropertyChangeListener {
    */
   private void next(NavigateStepController navigateStep) {
     if (checkpoint == null) {
-      navigateStep.execute(true);
+      moveOn(navigateStep);
       return;
     }
     if (checkpointShowing) {
@@ -203,20 +215,63 @@ public class LabView extends JPanel implements PropertyChangeListener {
     showMiddle(true);
     checkpoint.open(viewModel.getStepIndex(), () -> {
       showMiddle(false);
-      navigateStep.execute(true);
+      moveOn(navigateStep);
     });
   }
 
-  /** Puts the fume hood back if a checkpoint question is showing (Previous step, Undo). */
+  // The last step (B8) has no step after it: moving on from it ends the module.
+  private void moveOn(NavigateStepController navigateStep) {
+    if (viewModel.getStepIndex() == viewModel.getStepCount() - 1) {
+      showEnd();
+    } else {
+      navigateStep.execute(true);
+    }
+  }
+
+  // Skip IR: B8 is optional, so skipping it ends the module the same way finishing it does.
+  private void skipIr() {
+    if (useItem != null) {
+      useItem.execute("", "SKIP", "");
+    }
+    showEnd();
+  }
+
+  private void showEnd() {
+    endShowing = true;
+    endOfModule.show(viewModel.getBatch(), viewModel.getApi(), viewModel.isGuessCorrect());
+    cards.show(middle, "end");
+  }
+
+  /** Puts the fume hood back if a checkpoint or the end screen is showing (Previous, Undo). */
   private void leaveCheckpoint() {
-    if (checkpointShowing) {
+    if (checkpointShowing || endShowing) {
+      endShowing = false;
       showMiddle(false);
     }
   }
 
   private void showMiddle(boolean showCheckpoint) {
     checkpointShowing = showCheckpoint;
-    cards.show(middle, showCheckpoint ? "checkpoint" : "hood");
+    cards.show(middle, showCheckpoint ? "checkpoint" : benchCard());
+  }
+
+  // B8: once the sample is scanned its spectrum takes the place of the fume hood.
+  private String benchCard() {
+    boolean lastStep = viewModel.getStepIndex() == viewModel.getStepCount() - 1;
+    return lastStep && !viewModel.getPeaks().isEmpty() ? "spectrum" : "hood";
+  }
+
+  // The student picked a bond for a peak; the spectrometer judges it.
+  private void labelPeak(double wavenumber, String label) {
+    if (useItem == null) {
+      return;
+    }
+    for (ItemState item : viewModel.getItems()) {
+      if ("IR_SPECTROMETER".equals(item.getType())) {
+        useItem.execute(item.getId(), "LABEL_PEAK", String.format("%.0f", wavenumber), label);
+        return;
+      }
+    }
   }
 
   /**
@@ -228,6 +283,11 @@ public class LabView extends JPanel implements PropertyChangeListener {
     return checkpointShowing;
   }
 
+  /** Whether the End-of-Module screen is on screen instead of the fume hood. */
+  boolean isEndShowing() {
+    return endShowing;
+  }
+
   @Override
   public void propertyChange(PropertyChangeEvent event) {
     if (SwingUtilities.isEventDispatchThread()) {
@@ -235,6 +295,13 @@ public class LabView extends JPanel implements PropertyChangeListener {
     } else {
       SwingUtilities.invokeLater(this::redraw);
     }
+  }
+
+  // The last step has no step after it, so the lab keeps Next locked; but once it is done,
+  // Continue ends the module.
+  private boolean nextLocked() {
+    boolean lastStep = viewModel.getStepIndex() == viewModel.getStepCount() - 1;
+    return viewModel.isNextLocked() && !(lastStep && "COMPLETE".equals(viewModel.getStatus()));
   }
 
   private void redraw() {
@@ -245,12 +312,16 @@ public class LabView extends JPanel implements PropertyChangeListener {
     bench.showItems(viewModel.getItems());
     bench.showMeltingRange(viewModel.getMeltingRange());
     tray.showTray(viewModel.getTrayTemplates());
+    spectrum.showPeaks(viewModel.getPeaks(), viewModel.getPeakLabelChoices());
+    if (!checkpointShowing && !endShowing) {
+      cards.show(middle, benchCard());
+    }
     if (wait != null && viewModel.getWaitMinutes() > 0) {
       timer.start(viewModel.getWaitMinutes());
     } else {
       timer.stop();
     }
-    nav.showLocks(viewModel.isPrevLocked(), viewModel.isNextLocked(), viewModel.getStepIndex(),
+    nav.showLocks(viewModel.isPrevLocked(), nextLocked(), viewModel.getStepIndex(),
         viewModel.getStepCount());
   }
 }

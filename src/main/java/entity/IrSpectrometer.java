@@ -2,6 +2,8 @@ package entity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The IR spectrometer (B8). It scans a sample of the solid and shows the peaks of the drug in
@@ -28,6 +30,22 @@ public class IrSpectrometer extends LabItem {
    */
   public IrSpectrometer(String id, Vec2 position) {
     super(id, ItemType.IR_SPECTROMETER, position);
+  }
+
+  /**
+   * The labels a student can give a peak: every bond either drug shows, in
+   * alphabetical order with none repeated, none telling which drug it is.
+   *
+   * @return the labels, e.g. "C=O (ester)"
+   */
+  public static List<String> labelChoices() {
+    Set<String> labels = new TreeSet<>();
+    for (List<Peak> peaks : PEAKS.values()) {
+      for (Peak peak : peaks) {
+        labels.add(peak.getCorrectLabel());
+      }
+    }
+    return List.copyOf(labels);
   }
 
   /**

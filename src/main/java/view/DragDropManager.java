@@ -228,6 +228,12 @@ class DragDropManager {
       use.execute(targetId, "START", sourceId, "");
       return true;
     }
+    if (use != null && "IR_SPECTROMETER".equals(target.getType())
+        && ItemActions.isSample(source)) {
+      // B8: the dried solid dropped on the spectrometer is scanned
+      use.execute(targetId, "SCAN", sourceId, "");
+      return true;
+    }
     if (transfer == null) {
       return false;
     }

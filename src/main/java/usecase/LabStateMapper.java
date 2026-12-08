@@ -1,6 +1,7 @@
 package usecase;
 
 import entity.BuchnerFunnel;
+import entity.IrSpectrometer;
 import entity.Lab;
 import entity.LabItem;
 import entity.LabRecord;
@@ -180,7 +181,18 @@ public final class LabStateMapper {
         lab.getCurrentIndex() == 0, step.getTrayTemplates(), items, step.waitMinutes(lab),
         step.stirGoal(), meltingRange(lab.getRecord().getMeltingRange()),
         percentRecovery(lab.getRecord()), recoveryWarning(lab.getRecord()),
-        peaks(lab.getRecord()));
+        peaks(lab.getRecord()), IrSpectrometer.labelChoices(), batchOf(lab.getUnknown()),
+        apiOf(lab.getUnknown()), lab.getRecord().isGuessCorrect());
+  }
+
+  // The End screen's batch letter; a save with no unknown still loads.
+  private static char batchOf(UnknownSample unknown) {
+    return unknown == null ? ' ' : unknown.getBatch();
+  }
+
+  // The End screen's drug name, e.g. "Aspirin"; "" if there is no unknown.
+  private static String apiOf(UnknownSample unknown) {
+    return unknown == null ? "" : UnknownSample.drugOf(unknown.getApi()).getName();
   }
 
   // e.g. A2's "Label the conical tube {batch}" shows the student's own letter. A save with no

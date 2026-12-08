@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import usecase.ItemData;
 import usecase.LabStateData;
+import usecase.PeakData;
 
 /**
  * What the lab screen shows. Every lab presenter writes to this one view model.
@@ -31,6 +32,11 @@ public class LabViewModel {
   private int stirGoal;
   private String meltingRange = "";
   private String percentRecovery = "";
+  private List<PeakState> peaks = List.of();
+  private List<String> peakLabelChoices = List.of();
+  private char batch = ' ';
+  private String api = "";
+  private boolean guessCorrect;
 
   /**
    * Replaces everything the screen shows.
@@ -52,6 +58,15 @@ public class LabViewModel {
     this.stirGoal = state.getStirGoal();
     this.meltingRange = state.getMeltingRange() == null ? "" : state.getMeltingRange();
     this.percentRecovery = state.getPercentRecovery() == null ? "" : state.getPercentRecovery();
+    List<PeakState> scanned = new ArrayList<>();
+    for (PeakData peak : state.getPeaks()) {
+      scanned.add(new PeakState(peak.getWavenumber(), peak.getChosenLabel()));
+    }
+    this.peaks = List.copyOf(scanned);
+    this.peakLabelChoices = List.copyOf(state.getPeakLabelChoices());
+    this.batch = state.getBatch();
+    this.api = state.getApi();
+    this.guessCorrect = state.isGuessCorrect();
     List<ItemState> shown = new ArrayList<>();
     for (ItemData item : state.getItems()) {
       shown.add(new ItemState(item.getId(), item.getType(), item.getLabel(), item.getX(),
@@ -143,5 +158,25 @@ public class LabViewModel {
 
   public int getStirGoal() {
     return stirGoal;
+  }
+
+  public List<PeakState> getPeaks() {
+    return peaks;
+  }
+
+  public List<String> getPeakLabelChoices() {
+    return peakLabelChoices;
+  }
+
+  public char getBatch() {
+    return batch;
+  }
+
+  public String getApi() {
+    return api;
+  }
+
+  public boolean isGuessCorrect() {
+    return guessCorrect;
   }
 }
